@@ -18,7 +18,7 @@ const params = new URLSearchParams(location.search);
 // ---------------------------------------------------------------- connect screen
 function Connect({ onClient, error }) {
   const saved = ls.get(CONN_KEY) || ls.get(OLD_CONN) || {};
-  const [url, setUrl] = useState(saved.url || (location.protocol.startsWith('http') && !location.hostname.endsWith('claude.ai') && !location.hostname.endsWith('claudeusercontent.com') ? location.origin : 'http://homeassistant.local:8123'));
+  const [url, setUrl] = useState(saved.url || (location.protocol.startsWith('http') ? location.origin : 'http://homeassistant.local:8123'));
   const [token, setToken] = useState(saved.token || '');
   const [remember, setRemember] = useState(saved.remember !== false);
   const [busy, setBusy] = useState(false);
