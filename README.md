@@ -10,7 +10,7 @@ All pictures show an invented example house.
 
 ## Video
 
-A two-minute tour with sound and captions, including Captain Connect. The voice is computer generated.
+A two-minute tour with sound and captions, including Captain Connect. The voice is computer generated. No video here, for example in HACS? [It plays on GitHub](https://github.com/Fab29-690/ha-3d-captain#video).
 
 https://github.com/user-attachments/assets/27794eb5-e040-4ad2-9bda-7590927fd7c8
 

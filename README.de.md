@@ -10,7 +10,7 @@ Alle Bilder zeigen ein erfundenes Beispielhaus.
 
 ## Video
 
-Zwei Minuten Rundgang mit Ton und Untertiteln, auch durch Captain Connect. Die Stimme ist computererzeugt.
+Zwei Minuten Rundgang mit Ton und Untertiteln, auch durch Captain Connect. Die Stimme ist computererzeugt. Kein Video zu sehen, zum Beispiel in HACS? [Hier auf GitHub](https://github.com/Fab29-690/ha-3d-captain/blob/main/README.de.md#video) läuft es.
 
 https://github.com/user-attachments/assets/9026fe39-44b9-48da-a7fc-71d536006f88
 
