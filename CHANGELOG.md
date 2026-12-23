@@ -2,6 +2,12 @@
 
 Ab 1.38.1 auf Englisch und Deutsch. From 1.38.1 on in English and German.
 
+## 1.38.2 · English in the furniture library
+
+- English: furniture library, building menus, robot vacuum button and some editor buttons are now in English. German is unchanged.
+- Englisch: Möbelbibliothek, Bau-Menüs, Knopf für den Saugroboter und einige Knöpfe im Editor sind jetzt übersetzt. Die deutsche Oberfläche bleibt gleich.
+- Captain Connect: no new or changed fields. Keine neuen oder geänderten Felder.
+
 ## 1.38.1 · English in all views
 
 - English: menu, navigation, views, Captain Connect, media, devices and the date are now in English. German is unchanged.

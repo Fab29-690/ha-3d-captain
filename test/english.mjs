@@ -26,6 +26,8 @@ if(!part||part==='editor'){const ed=await open('en',{quality:'high'});ed.page.se
 const {panel,sheet,page}=ed;const lookEd=async w=>{const old=panel;await page.waitForTimeout(300);for(const t of await old.evaluate(el=>[...el.shadowRoot.querySelectorAll('*')].filter(e=>e.tagName!=='STYLE').flatMap(e=>[...[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue.trim()),e.title,e.placeholder,e.getAttribute('aria-label')]).filter(Boolean)))if(german.test(t)&&!found.has(t))found.set(t,w)};
  await tried('editor',async()=>{await ed.menu();await sheet.getByRole('button',{name:'Editor',exact:true}).click();await panel.locator('.fx-tabs').waitFor();await lookEd('editor');
   const tabs=panel.locator('.fx-tabs button');for(let i=0;i<await tabs.count();i++){const n=await tabs.nth(i).innerText();if(/^3D/.test(n))continue;await tabs.nth(i).click().catch(()=>{});await lookEd('editor '+n)}});
+ await tried('library',async()=>{await panel.getByRole('button',{name:'Furniture',exact:true}).first().click();await lookEd('library');await panel.locator('.np-lib .np-x').click();
+  for(const n of [/^Build/,/^Outside/,/^Devices/]){await panel.getByRole('button',{name:n}).first().click();await lookEd('menu '+n);await page.keyboard.press('Escape')}});
  console.log(ed.errors);await ed.browser.close()}
 console.log(found.size);for(const [t,w] of found)console.log(JSON.stringify(t)+'  <'+w+'>');
 if(found.size)process.exitCode=1;
