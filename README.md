@@ -83,7 +83,7 @@ kiosk: false        # for wall tablets
 | `fab3d.show` | Show a storey, room, device or camera, on all screens or one |
 | `fab3d.set_style` | Change the style |
 | `fab3d.announce` | Show and speak a message on the screens |
-| `fab3d.ask` | Send a request in words |
+| `fab3d.ask` | Send a request in words, for administrators and automations only |
 | `fab3d.reload_screens` | Reload the screens |
 
 ## Development

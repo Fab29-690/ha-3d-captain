@@ -2,6 +2,18 @@
 
 Ab 1.38.1 auf Englisch und Deutsch. From 1.38.1 on in English and German.
 
+## 1.38.3 · Safer display and access rights
+
+- Security: units of temperature, humidity and CO₂ sensors and of thermostats are escaped in the room label. Before, a manipulated unit could run script in the browser.
+- Security: `fab3d.ask` needs a Home Assistant administrator. Automations and scripts without a user keep working. `fab3d.show`, `fab3d.ask` and the automatic camera only change what a screen shows, never the stored plan or style.
+- Privacy: only administrators see the list of open screens. The ID of the user who saved is no longer sent.
+- Checks for HACS and hassfest run on GitHub.
+- Sicherheit: Einheiten von Temperatur-, Feuchte- und CO₂-Sensoren und von Thermostaten sind im Raumschild maskiert. Vorher konnte eine manipulierte Einheit Skripte im Browser ausführen.
+- Sicherheit: `fab3d.ask` verlangt einen Administrator von Home Assistant. Automationen und Skripte ohne Benutzer funktionieren weiter. `fab3d.show`, `fab3d.ask` und die automatische Kamera ändern nur die Anzeige, nie den gespeicherten Plan oder das Design.
+- Datenschutz: Nur Administratoren sehen die Liste der offenen Bildschirme. Die Kennung des speichernden Benutzers wird nicht mehr verschickt.
+- Prüfungen für HACS und hassfest laufen auf GitHub.
+- Captain Connect: no new or changed fields. Keine neuen oder geänderten Felder.
+
 ## 1.38.2 · English in the furniture library
 
 - English: furniture library, building menus, robot vacuum button and some editor buttons are now in English. German is unchanged.

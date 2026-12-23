@@ -1086,7 +1086,7 @@ export class HouseScene {
         if (this.settings.showTemps !== false) {
           const t = roomSensor(c, e.room, 'temperature');
           if (t && Number.isFinite(parseFloat(t.state))) parts.push('<span>' + (Math.round(parseFloat(t.state) * 10) / 10).toLocaleString('de-DE') + '°</span>');
-          if (heat && heat !== 'temperature') { const h = roomSensor(c, e.room, heat); if (h) parts.push('<span>' + formatState(c, h.entity_id) + '</span>'); }
+          if (heat && heat !== 'temperature') { const h = roomSensor(c, e.room, heat); if (h) parts.push('<span>' + esc(formatState(c, h.entity_id)) + '</span>'); }
         }
         if (this.settings.captain) {
           const info = captainStatus(c, e.room);

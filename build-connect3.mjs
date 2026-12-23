@@ -250,6 +250,19 @@ change('this.composer&&this.bloom&&this.bloom.strength>.04?this.composer.render(
 change('updateStates(){let t=this.client;if(!t||!this.style)return;','updateStates(){let t=this.client;if(!t||!this.style)return;CaptainLook.check(this);');
 change('_applyVisibility(){if(','_applyVisibility(){CaptainLook.changed(this);if(');
 change('p.mesh.castShadow=!u&&this.style.solid','p.mesh.castShadow!==(!u&&this.style.solid)&&(p.mesh.castShadow=!u&&this.style.solid,CaptainLook.changed(this))');
+// Values of entities reach the room label as HTML. Everything that is not a fixed text has to be escaped.
+change('<span class="mc-temp">Ist \'+h.value+\' · Soll \'+h.target+"</span>":"<span>"+h.value+"</span>"','<span class="mc-temp">Ist \'+Uu(h.value)+\' · Soll \'+Uu(h.target)+"</span>":"<span>"+Uu(h.value)+"</span>"');
+change('"<span>"+He(t,b.entity_id)+"</span>"','"<span>"+Uu(He(t,b.entity_id))+"</span>"');
+// What a service or the automatic camera shows is only for this screen. It never changes the stored plan or style.
+change('doc:o,setDoc:i,cmdRef:s,toastRef:l,onDisconnect:r}){','doc:storedDoc,setDoc:storeDoc,cmdRef:s,toastRef:l,onDisconnect:r}){let[remote,setRemote]=(0,ye.useState)(null),shown=remote&&remote.base===storedDoc.activePlan&&storedDoc.plans.some(D=>D.id===remote.plan)?remote.plan:null,showPlan=D=>setRemote({plan:D,base:storedDoc.activePlan}),o=(0,ye.useMemo)(()=>shown?{...storedDoc,activePlan:shown}:storedDoc,[storedDoc,shown]),i=(0,ye.useCallback)(D=>{if(!shown)return storeDoc(D);let run=q=>typeof D==="function"?D(q):D;if(run(o).activePlan!==shown)setRemote(null);return storeDoc(q=>{let I=run({...q,activePlan:shown});return I.activePlan===shown?{...I,activePlan:q.activePlan}:I})},[o,shown,storeDoc]);');
+change('let ln=(D,q)=>{let I=ae.current;I&&(D.planId!==o.activePlan&&!c&&i(ee=>({...ee,activePlan:D.planId}))','let ln=(D,q)=>{let I=ae.current;I&&(D.planId!==o.activePlan&&!c&&(q?showPlan(D.planId):i(ee=>({...ee,activePlan:D.planId})))');
+change('Xs=D=>{b(null),D.planId!==o.activePlan&&!c&&i(q=>({...q,activePlan:D.planId}))','Xs=(D,far)=>{b(null),D.planId!==o.activePlan&&!c&&(far?showPlan(D.planId):i(q=>({...q,activePlan:D.planId})))');
+change('Qo=async D=>{','Qo=async(D,far)=>{');
+change('Xs({type:"room",planId:ee.p.id,room:ee.r})','Xs({type:"room",planId:ee.p.id,room:ee.r},far)');
+change('Xs(Ge[0])','Xs(Ge[0],far)');
+change('sn({...ut,style:Ce[0],autoStyle:!1})','far?kt(Ce[0]):sn({...ut,style:Ce[0],autoStyle:!1})');
+change('if(D.cmd==="ask"){Qo(D.text);return}','if(D.cmd==="ask"){Qo(D.text,!0);return}');
+change('q.id!==o.activePlan&&!c&&i(re=>({...re,activePlan:q.id}))','q.id!==o.activePlan&&!c&&showPlan(q.id)');
 // English for the tablet views: words and patterns from src/english.js join the dictionary, dates follow the language.
 const english=await import('./src/english.js');
 change('Yo={"3D daneben"','Yo={'+JSON.stringify(english.words).slice(1,-1)+',"3D daneben"');

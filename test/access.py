@@ -64,6 +64,15 @@ async def test():
     await refused(lambda: style("unknown"))
     await style("guest", screen="tablet"); assert not changed, "one screen only, nothing stored"
     await style("admin"); await style(None); assert len(changed) == 2, "automations keep working"
+    ask = lambda who: services["ask"](Obj(data={"text": "x"}, context=Obj(user_id=who)))
+    sentcmd = []; data.async_command = sentcmd.append
+    for who in ("guest", "unknown"):
+        await refused(lambda: ask(who)); assert not sentcmd, "a guest must not use the rights of other screens"
+    await ask("admin"); await ask(None); assert len(sentcmd) == 2
+    async def screens(who): fab.ws_screens(hass, link(who), {"id": 3})
+    await refused(lambda: screens("guest"))
+    data.screens["s1"] = {"screen": "s1", "user": "Somebody"}
+    await screens("admin"); assert sent[-1] == {"screens": [{"screen": "s1", "user": "Somebody"}]}
     select = Fab3DStyleSelect(hass, Obj(entry_id="x"))
     select._context = Obj(user_id="guest"); await refused(lambda: select.async_select_option("neon"))
     select._context = None; await select.async_select_option("neon"); assert len(changed) == 3

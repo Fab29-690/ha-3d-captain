@@ -83,7 +83,7 @@ kiosk: false        # für Wandtablets
 | `fab3d.show` | Etage, Raum, Gerät oder Kamera zeigen, auf allen Bildschirmen oder einem |
 | `fab3d.set_style` | Design wechseln |
 | `fab3d.announce` | Nachricht auf den Bildschirmen zeigen und vorlesen |
-| `fab3d.ask` | Anfrage in Worten senden |
+| `fab3d.ask` | Anfrage in Worten senden, nur für Administratoren und Automationen |
 | `fab3d.reload_screens` | Bildschirme neu laden |
 
 ## Entwicklung

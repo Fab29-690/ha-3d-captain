@@ -69,7 +69,7 @@
     },
     "ask": {
       "name": "Ask",
-      "description": "Sends a command such as “show the kitchen” or “where is the TV?” to the screens.",
+      "description": "Sends a command such as “show the kitchen” or “where is the TV?” to the screens. Only for administrators, because each screen carries it out with the rights of its user.",
       "fields": {
         "text": {
           "name": "Text",

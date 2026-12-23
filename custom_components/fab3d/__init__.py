@@ -56,7 +56,7 @@ class Fab3DData:
         return {"doc": self.doc, "rev": self.rev, "backups": self.backups[-20:]}
 
     @callback
-    def async_set_doc(self, doc: dict[str, Any], by: str | None = None, backup: bool = False) -> int:
+    def async_set_doc(self, doc: dict[str, Any], backup: bool = False) -> int:
         if backup and self.doc:
             self.backups.append({"at": time.time(), "doc": self.doc})
             self.backups = self.backups[-20:]
@@ -65,14 +65,14 @@ class Fab3DData:
         self.store.async_delay_save(self._data, 1)
         if hasattr(self, "captain_connect"):
             self.captain_connect.changed()
-        async_dispatcher_send(self.hass, SIGNAL_UPDATED, {"rev": self.rev, "by": by})
+        async_dispatcher_send(self.hass, SIGNAL_UPDATED, {"rev": self.rev})
         return self.rev
 
     @callback
     def async_patch_settings(self, patch: dict[str, Any]) -> None:
         doc = dict(self.doc or {})
         doc["settings"] = {**(doc.get("settings") or {}), **patch}
-        self.async_set_doc(doc, by="service")
+        self.async_set_doc(doc)
 
     @callback
     def async_command(self, command: dict[str, Any]) -> None:
@@ -186,6 +186,8 @@ def _register_services(hass: HomeAssistant, data: Fab3DData) -> None:
         data.async_command({"cmd": "reload", "screen": call.data.get("screen")})
 
     async def ask(call: ServiceCall) -> None:
+        # Open screens carry the request out with the rights of whoever is signed in there.
+        await async_require_admin(hass, call.context)
         data.async_command({"cmd": "ask", "text": call.data["text"], "screen": call.data.get("screen")})
 
     async def announce(call: ServiceCall) -> None:
@@ -254,7 +256,7 @@ async def ws_save(hass, connection, msg):
         # another screen saved in between: refuse instead of overwriting it silently
         connection.send_error(msg["id"], "conflict", f"Plan was changed by another screen (rev {data.rev}, yours {base})")
         return
-    rev = data.async_set_doc(msg["doc"], by=msg.get("screen") or connection.user.id, backup=msg.get("backup", False))
+    rev = data.async_set_doc(msg["doc"], backup=msg.get("backup", False))
     connection.send_result(msg["id"], {"rev": rev})
 
 
@@ -305,8 +307,10 @@ def ws_subscribe(hass, connection, msg):
 
 
 @websocket_api.websocket_command({vol.Required("type"): "fab3d/screens"})
+@websocket_api.require_admin
 @callback
 def ws_screens(hass, connection, msg):
+    """Names of screens and signed-in users, for administrators only."""
     data = _data(hass)
     connection.send_result(msg["id"], {"screens": list(data.screens.values()) if data else []})
 
@@ -326,5 +330,5 @@ def ws_restore(hass, connection, msg):
     if data is None or not (0 <= msg["index"] < len(data.backups)):
         connection.send_error(msg["id"], "not_found", "No such backup")
         return
-    rev = data.async_set_doc(data.backups[msg["index"]]["doc"], by="restore", backup=True)
+    rev = data.async_set_doc(data.backups[msg["index"]]["doc"], backup=True)
     connection.send_result(msg["id"], {"rev": rev})

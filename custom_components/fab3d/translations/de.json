@@ -69,7 +69,7 @@
     },
     "ask": {
       "name": "Fragen",
-      "description": "Schickt einen Befehl wie „Zeige die Küche“ oder „Wo ist der Fernseher?“ an die Bildschirme.",
+      "description": "Schickt einen Befehl wie „Zeige die Küche“ oder „Wo ist der Fernseher?“ an die Bildschirme. Nur für Administratoren, weil jeder Bildschirm ihn mit den Rechten seines Benutzers ausführt.",
       "fields": {
         "text": {
           "name": "Text",
