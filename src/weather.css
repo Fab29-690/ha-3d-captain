@@ -1,0 +1,33 @@
+/* Weather: outdoor temperature in the header and the weather sheet */
+.np-app.tc .tc-head>button.tc-weather{gap:8px;padding:9px 14px;font:550 15px/1.35 'Segoe UI',sans-serif;white-space:nowrap}
+.np-app.tc .tc-weather svg{color:var(--brand);flex:none}
+.np-app.tc-day[data-sky=dark] .tc-head>div:first-of-type :is(strong,small){color:#fff}
+.np-app.tc .tc-sheet:has(.tw){width:min(560px,calc(100% - 20px))}
+.tc .tw{color:var(--ink);font:500 15px/1.4 'Segoe UI',sans-serif}
+.tc .tw header{display:flex;align-items:center;gap:18px;padding:6px 2px 10px}
+.tc .tw header svg{color:var(--brand);flex:none}
+.tc .tw header b{font-size:42px;line-height:1.05;font-weight:400;letter-spacing:-1.5px;margin-right:12px}
+.tc .tw header span{font-size:18px;font-weight:600}
+.tc .tw p{margin:6px 0;color:var(--muted)}
+.tc .tw .tw-say{color:var(--ink);margin:0 0 4px}
+.tc .tw h3{font:650 14px/1.3 'Segoe UI',sans-serif;color:var(--muted);margin:18px 0 6px}
+.tc .tw-hours{display:flex;gap:2px;overflow-x:auto;padding:8px 0;border-block:1px solid var(--rim);scrollbar-width:thin}
+.tc .tw-hours>div{flex:0 0 58px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.tc .tc-sheet .tw-hours small{margin:0;white-space:nowrap;font-size:12px;min-height:18px}
+.tc .tw-days>div{display:grid;grid-template-columns:minmax(84px,1.3fr) 26px 58px 36px minmax(50px,1.6fr) 36px;align-items:center;gap:8px;min-height:42px;border-bottom:1px solid var(--rim)}
+.tc .tc-sheet .tw-days small{margin:0;white-space:nowrap}
+.tc .tw-days :is(em,b){font-style:normal;text-align:right;font-weight:600}
+.tc .tw-days em{color:var(--muted)}
+.tc .tw-days i{position:relative;height:4px;border-radius:4px;background:var(--rim)}
+.tc .tw-days u{position:absolute;inset-block:0;min-width:4px;border-radius:4px;background:var(--brand)}
+.tc .tw dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:0 18px;margin:16px 0 8px}
+.tc .tw dl div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--rim)}
+.tc .tw dt{color:var(--muted)}
+.tc .tw dd{margin:0;font-weight:600;white-space:nowrap}
+.tc .tw-setup{margin-top:14px}
+.tc .tw-setup summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--brand);font-weight:600}
+.tc .tw-setup label{display:block;margin:6px 0}
+.tc .tw-setup select{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 10px;border-radius:12px;border:1px solid var(--rim);background:var(--paper);color:var(--ink);font:inherit}
+.tc .tw-setup .tk-tile{display:flex;align-items:center;gap:10px;min-height:44px}
+@container(max-width:480px){.tc .tw-days>div{grid-template-columns:minmax(76px,1.2fr) 24px 52px 32px minmax(30px,1fr) 32px;gap:6px}.tc .tw header svg{width:52px}}
+.np-app.tc .tc-sheet .tw-hours b{margin:0}

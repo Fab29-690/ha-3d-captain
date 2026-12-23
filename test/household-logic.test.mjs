@@ -1,0 +1,57 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {bins,calls,clusters,collections,dates,mail,machine,machines,mailboxes,moments,phase,readDay,relatives,runs,typesOf} from '../src/household.js';
+import {days} from '../src/calendar.js';
+import {defs} from '../src/Furniture.js';
+const now=new Date(2026,11,23,1,30),at=s=>+new Date('2026-12-'+s);
+const S=(entity_id,state,attributes={})=>({entity_id,state,attributes,last_changed:'2026-12-20T10:00:00'});
+const next=(s,f={})=>{const l=collections(s,f,now);return l[0]?days(now,l[0].date):null};
+test('formats of Waste Collection Schedule and others',()=>{
+ const group=S('sensor.next','Restabfall in 0 days',{'2026-12-23':'Restabfall','2026-12-24':'Bioabfall, Papier',attribution:'Last update: 12/23/26 00:40:46',friendly_name:'x'});
+ assert.equal(next(group),0);assert.equal(next(group,{wasteType:'Bioabfall'}),1);assert.equal(next(group,{wasteType:'papier'}),1);assert.equal(next(group,{wasteType:'Glas'}),null);
+ assert.deepEqual(typesOf(dates(group,now)),['Bioabfall','Papier','Restabfall']);
+ assert.equal(next(S('sensor.a','in 12 days',{daysTo:12})),12);
+ assert.equal(next(S('sensor.a','Gelber Sack in 5 days')),5);
+ assert.equal(next(S('sensor.a','x',{Bio:'2026-12-30',Rest:'',friendly_name:'b'}),{wasteType:'Bio'}),7);
+ assert.equal(next(S('sensor.a','x',{types:['Bio'],upcoming:[{date:'2027-01-02',type:'Bio'},{date:'2026-12-27',type:'Rest'}],last_update:'2026-12-23T00:00:00'}),{wasteType:'Bio'}),10);
+ assert.equal(next(S('sensor.a','4')),4);assert.equal(next(S('sensor.a','2026-12-24')),1);assert.equal(next(S('sensor.a','24.12.2026')),1);assert.equal(next(S('sensor.a','Do, 24.12.')),1);
+ assert.equal(next(S('sensor.a','Morgen')),1);assert.equal(next(S('sensor.a','Übermorgen')),2);assert.equal(next(S('sensor.a','heute')),0);assert.equal(next(S('sensor.a','tomorrow')),1);
+ assert.equal(next(S('sensor.a','2026-12-20')),null);assert.equal(next(S('sensor.a','unknown')),null);assert.equal(next(S('sensor.a','abc')),null);assert.equal(next(S('sensor.a','12',{unit_of_measurement:'%'})),null);
+ assert.equal(next(S('calendar.a','off',{message:'Papier',start_time:'2026-12-28 00:00:00'})),5);
+ assert.equal(readDay('05.01.',now).getFullYear(),2027);
+ assert.equal(days(now,collections(S('calendar.a','off'),{wasteType:'Bio'},now,[{start:new Date(2026,11,29),title:'Bio'},{start:new Date(2026,11,24),title:'Rest'}])[0].date),6);
+});
+test('two sensors decide about the mail',()=>{
+ const a=S('binary_sensor.flap','off'),e=S('binary_sensor.door','off'),log=(...x)=>x.map(([t,s])=>({t:at(t),s}));
+ const go=(la,le)=>mail(a,e,{[a.entity_id]:la,[e.entity_id]:le},+now).here;
+ const post=log(['22T08:00','off'],['22T10:42','on'],['22T10:43','off']);
+ assert.equal(go(post,log(['22T08:00','off'])),true);
+ assert.equal(go(post,log(['22T08:00','off'],['22T17:00','on'],['22T17:01','off'])),false);
+ assert.equal(go([...post,...log(['22T17:00:20','on'],['22T17:00:21','off'])],log(['22T08:00','off'],['22T17:00','on'])),false,'the flap moves while emptying');
+ assert.equal(go(log(['22T08:00','off'],['22T09:00','unavailable'],['22T09:30','off']),log(['22T08:00','off'])),false,'a restart is no mail');
+ assert.equal(go(log(['22T08:00','on'],['22T09:00','unavailable'],['22T09:30','on']),[]),false);
+ assert.equal(mail(S('event.post','2026-12-22T10:00:00'),S('input_button.empty','2026-12-22T09:00:00'),{},+now).here,true);
+ assert.equal(mail(S('event.post','2026-12-22T10:00:00'),S('input_button.empty','2026-12-22T11:00:00'),{},+now).here,false);
+ assert.deepEqual(moments(S('counter.post','3'),log(['22T08:00','2'],['22T09:00','3'],['22T10:00','0'])),[at('22T09:00')]);
+ assert.equal(mail(S('binary_sensor.post','on'),undefined,{},+now).here,true);assert.equal(mail(S('binary_sensor.post','off'),undefined,{},+now).here,false);
+ assert.equal(mail(S('binary_sensor.post','unavailable'),undefined,{},+now).here,null);assert.equal(mail(undefined,undefined,{}).here,null);
+});
+test('machines of several makers',()=>{
+ for(const [k,list] of Object.entries({done:['finished','clean','anti_wrinkle','program_ended','BSH.Common.EnumType.OperationState.Finished','End','end_of_cycle'],off:['off','idle','ready','inactive','stop','power_off','standby'],running:['running','starting','ending','run','in_use','rinsing','Spin','drying'],paused:['paused','user_paused','pause'],waiting:['delay_wait','delayedstart','waiting_to_start','reserved'],problem:['interrupted','force_stopped','error','failure','actionrequired']}))for(const s of list)assert.equal(phase(s),k,s);
+ assert.equal(phase('xyz'),null);
+ const st={'sensor.w':S('sensor.w','running'),'sensor.left':S('sensor.left','42',{device_class:'duration',unit_of_measurement:'min'}),'sensor.p':S('sensor.p','Pflegeleicht 40')};
+ const r=machine(st,{entity:'sensor.w',timeEntity:'sensor.left',programEntity:'sensor.p'},{},+now);assert.equal(r.phase,'running');assert.equal(r.left,42);assert.equal(r.program,'Pflegeleicht 40');
+ const power=(state,log)=>machine({'sensor.w':S('sensor.w',state,{device_class:'power'})},{entity:'sensor.w'},{'sensor.w':log.map(([t,s])=>({t:+now-t*6e4,s:String(s)}))},+now).phase;
+ assert.equal(power('300',[[60,0],[50,300]]),'running');assert.equal(power('1',[[90,0],[80,300],[20,1]]),'done');assert.equal(power('1',[[900,0],[800,300],[720,1]]),'off');
+ assert.equal(power('1',[[90,0],[80,300],[1,1]]),'running','a short pause is not the end');assert.equal(power('1',[[90,0],[80,300],[79,1]]),'off','a peak is not a run');
+ assert.equal(runs([{t:0,s:'0'},{t:6e4,s:'50'},{t:12e4,s:'0'},{t:18e4,s:'50'},{t:9e5,s:'0'}],5).length,1);
+ assert.equal(machine({'sensor.w':S('sensor.w','unavailable')},{entity:'sensor.w'},{}).phase,null);
+});
+test('neighbours share a label, related sensors are found',()=>{
+ const f=(x,s='bin',floorId='a')=>({sort:s,f:{x,y:0,floorId}});
+ assert.deepEqual(clusters([f(0),f(.7),f(9),f(.7,'mail'),f(.7,'bin','b')]).map(g=>g.length),[2,1,1,1]);
+ const reg=Object.fromEntries([['sensor.w_zustand','washer_state'],['sensor.w_verbleibende_zeit','time_remaining'],['sensor.w_gesamtdauer','total_duration'],['sensor.w_programm','washer_program']].map(([id,translation_key])=>[id,{entity_id:id,device_id:'d',translation_key}]));
+ const states=Object.fromEntries(Object.keys(reg).map(id=>[id,S(id,'1',/zeit|dauer/.test(id)?{device_class:'duration'}:{})]));
+ assert.deepEqual(relatives({states,_entityReg:reg},'sensor.w_zustand'),{timeEntity:'sensor.w_verbleibende_zeit',programEntity:'sensor.w_programm'});
+ assert.equal(calls({sort:'bin',days:1}),true);assert.equal(calls({sort:'bin',days:2}),false);
+});
+test('every kind exists in the library',()=>{for(const k of [...bins,...mailboxes])assert.ok(defs[k],k);assert.ok(machines.length)});

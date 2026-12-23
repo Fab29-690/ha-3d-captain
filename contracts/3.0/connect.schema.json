@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Captain Connect 3.0",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/manifest"
+    },
+    {
+      "$ref": "#/$defs/snapshot"
+    },
+    {
+      "$ref": "#/$defs/event"
+    }
+  ],
+  "$defs": {
+    "manifest": {
+      "type": "object",
+      "properties": {
+        "plugin_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_][a-z0-9_.-]{0,99}$"
+        },
+        "plugin_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connect_version": {
+          "const": "3.0"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_][a-z0-9_.-]{0,99}$"
+          }
+        },
+        "controls": {
+          "type": "array",
+          "items": {"enum":["set_temperature","open_cover","close_cover","stop_cover","set_cover_position","set_cover_tilt_position"]}
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "plugin_id",
+        "plugin_version",
+        "connect_version",
+        "capabilities",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "plugin_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_][a-z0-9_.-]{0,99}$"
+        },
+        "config_entry_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entity_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_][a-z0-9_.-]{0,99}$"
+        },
+        "entity_registry_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "device_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "plugin_id",
+        "config_entry_id"
+      ],
+      "additionalProperties": false
+    },
+    "measurement": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "measured",
+            "calculated",
+            "estimated",
+            "requested"
+          ]
+        },
+        "quality": {
+          "enum": [
+            "ok",
+            "stale",
+            "unknown",
+            "unavailable"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "measured_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "(Z|\\+00:00)$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "kind",
+        "quality",
+        "unit",
+        "source",
+        "measured_at"
+      ],
+      "additionalProperties": false
+    },
+    "room": {
+      "type": "object",
+      "properties": {
+        "area_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_][a-z0-9_.-]{0,99}$"
+        },
+        "floor_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "capabilities": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9_][a-z0-9_.-]{0,99}$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/measurement"
+            }
+          }
+        }
+      },
+      "required": [
+        "area_id",
+        "floor_id",
+        "capabilities"
+      ],
+      "additionalProperties": false
+    },
+    "snapshot": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "3.0"
+        },
+        "plugin_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_][a-z0-9_.-]{0,99}$"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "(Z|\\+00:00)$"
+        },
+        "rooms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/room"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "plugin_id",
+        "generated_at",
+        "rooms"
+      ],
+      "additionalProperties": false
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "3.0"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z0-9_][a-z0-9_.-]{0,99}$"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "(Z|\\+00:00)$"
+        },
+        "area_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_][a-z0-9_.-]{0,99}$"
+          }
+        },
+        "changed_capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_][a-z0-9_.-]{0,99}$"
+          }
+        },
+        "correlation_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "schema_version",
+        "source",
+        "timestamp",
+        "area_ids",
+        "changed_capabilities"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

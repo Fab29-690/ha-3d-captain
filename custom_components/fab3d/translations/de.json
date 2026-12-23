@@ -1,0 +1,151 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "3D Captain",
+        "description": "3D Captain einrichten – danach findest du „3D Captain“ in der Seitenleiste und die Karte „3D Captain“ beim Hinzufügen von Dashboard-Karten."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "3D Captain ist schon eingerichtet."
+    }
+  },
+  "entity": {
+    "select": {
+      "style": {
+        "name": "Style",
+        "state": {
+          "auto": "Automatisch",
+          "neon": "Neon",
+          "blueprint": "Blueprint",
+          "day": "Tag",
+          "night": "Nacht / Fokus",
+          "synthwave": "Synthwave",
+          "homely": "Wohnlich",
+          "homely_evening": "Wohnlich Abend",
+          "winter_evening": "Winterabend",
+          "architect": "Architekturmodell",
+          "pastel": "Pastell",
+          "warm": "Warm / Holz & Papier"
+        }
+      },
+      "house_mode": {
+        "name": "Hausmodus",
+        "state": {
+          "home": "Anwesend",
+          "away": "Abwesend",
+          "vacation_home": "Urlaub zu Hause",
+          "vacation_away": "Verreist",
+          "guests": "Gäste",
+          "homeoffice": "Homeoffice"
+        }
+      }
+    }
+  },
+  "services": {
+    "set_style": {
+      "name": "Style setzen",
+      "description": "Wechselt den Style des Hauses – für alle Bildschirme oder nur einen.",
+      "fields": {
+        "style": {
+          "name": "Style",
+          "description": "Schlüssel des Styles, z. B. neon oder homely."
+        },
+        "screen": {
+          "name": "Bildschirm",
+          "description": "Nur dieser Bildschirm (ID aus den Einstellungen)."
+        }
+      }
+    },
+    "reload_screens": {
+      "name": "Bildschirme neu laden",
+      "description": "Lädt alle offenen 3D Captain-Bildschirme neu, z. B. nach einem Update.",
+      "fields": {
+        "screen": {
+          "name": "Bildschirm",
+          "description": "Nur dieser Bildschirm."
+        }
+      }
+    },
+    "ask": {
+      "name": "Fragen",
+      "description": "Schickt einen Befehl wie „Zeige die Küche“ oder „Wo ist der Fernseher?“ an die Bildschirme.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Der Befehl."
+        },
+        "screen": {
+          "name": "Bildschirm",
+          "description": "Nur dieser Bildschirm."
+        }
+      }
+    },
+    "show": {
+      "name": "Zeigen",
+      "description": "Fliegt auf den Bildschirmen zu einem Plan, einer Etage, einem Raum, einem Gerät oder schaut durch eine Kamera.",
+      "fields": {
+        "plan": {
+          "name": "Plan",
+          "description": "Name oder ID."
+        },
+        "floor": {
+          "name": "Etage",
+          "description": "Name oder ID."
+        },
+        "room": {
+          "name": "Raum",
+          "description": "Name oder ID."
+        },
+        "entity_id": {
+          "name": "Gerät",
+          "description": "Entität, zu der geflogen wird."
+        },
+        "camera": {
+          "name": "Kamera",
+          "description": "Durch diese Kamera schauen."
+        },
+        "screen": {
+          "name": "Bildschirm",
+          "description": "Nur dieser Bildschirm."
+        }
+      }
+    },
+    "announce": {
+      "name": "Durchsage",
+      "description": "Zeigt eine Nachricht auf allen 3D Captain-Bildschirmen und spricht sie vor.",
+      "fields": {
+        "message": {
+          "name": "Nachricht",
+          "description": "Text, der angezeigt und vorgelesen wird."
+        },
+        "speak": {
+          "name": "Vorlesen",
+          "description": "Text auf den Bildschirmen vorlesen."
+        },
+        "screen": {
+          "name": "Bildschirm",
+          "description": "Nur dieser Bildschirm (leer = alle)."
+        }
+      }
+    }
+  },
+  "issues": {
+    "connect_device_area": {
+      "title": "Raum von {subject} ist unterschiedlich hinterlegt",
+      "description": "Die Plugins haben unterschiedliche Werte:\n\n{values}\n\nDie gemeinsame Automatik pausiert für dieses Gerät. Jedes Plugin läuft allein weiter.\n\nGleiche den Wert in einem Plugin an oder bestätige ihn dort unter Captain Connect → Abweichungen mit „Ist so gewollt“."
+    },
+    "connect_room_floor": {
+      "title": "Etage von {subject} ist unterschiedlich hinterlegt",
+      "description": "Die Plugins haben unterschiedliche Werte:\n\n{values}\n\nDas ist nur ein Hinweis, nichts pausiert.\n\nGleiche den Wert in einem Plugin an oder bestätige ihn dort unter Captain Connect → Abweichungen mit „Ist so gewollt“."
+    },
+    "connect_window_azimuth": {
+      "title": "Fensterausrichtung von {subject} ist unterschiedlich hinterlegt",
+      "description": "Die Plugins haben unterschiedliche Werte:\n\n{values}\n\nDie gemeinsame Automatik pausiert für dieses Gerät. Jedes Plugin läuft allein weiter.\n\nGleiche den Wert in einem Plugin an oder bestätige ihn dort unter Captain Connect → Abweichungen mit „Ist so gewollt“."
+    },
+    "connect_cover_thermostat": {
+      "title": "Thermostat für {subject} ist unterschiedlich hinterlegt",
+      "description": "Die Plugins haben unterschiedliche Werte:\n\n{values}\n\nDie gemeinsame Automatik pausiert für dieses Gerät. Jedes Plugin läuft allein weiter.\n\nGleiche den Wert in einem Plugin an oder bestätige ihn dort unter Captain Connect → Abweichungen mit „Ist so gewollt“."
+    }
+  }
+}

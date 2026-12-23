@@ -1,0 +1,16 @@
+.np-app .lt{display:grid;gap:8px;padding:12px 0;font:14px/1.45 system-ui;color:inherit;overflow-wrap:anywhere}
+.np-app .lt :is(h4,p,ul){margin:0;padding:0;color:inherit}
+.np-app .lt p{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.np-app .lt-state{padding:3px 10px;border-radius:12px;font-weight:600;border:1px solid currentColor}
+.np-app .lt-state::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:#8a929c}
+.np-app .lt-state.automatic::before{background:#36af94}
+.np-app .lt-state.trial::before{background:#8b78e6}
+.np-app .lt-state.override::before{background:#eda149}
+.np-app .lt li{display:flex;justify-content:space-between;gap:12px;list-style:none;padding:7px 0;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.np-app .lt li span:last-child{white-space:nowrap}
+.np-app .lt-scenes{display:grid;gap:6px}
+.np-app .lt-scenes>div{display:flex;flex-wrap:wrap;gap:7px}
+.np-app .lt .lt-scenes button{display:inline-flex!important;align-items:center;gap:7px;width:auto!important;min-height:44px;max-width:100%;padding:9px 14px;border-radius:13px;font-size:14px;white-space:normal;color:inherit;border:1px solid color-mix(in srgb,currentColor 30%,transparent)!important}
+.np-app.tc .lt .lt-scenes button[aria-pressed=true]{background:var(--brand)!important;color:var(--contrast)!important}
+.np-app .lt .lt-scenes button[aria-pressed=true] small{color:inherit}
+.np-app .lt .lt-scenes button:disabled{opacity:.55}

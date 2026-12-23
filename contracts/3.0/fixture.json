@@ -1,0 +1,52 @@
+{
+  "manifest": {
+    "plugin_id": "heating_captain",
+    "plugin_version": "2.1.0",
+    "connect_version": "3.0",
+    "status": "connected",
+    "capabilities": [
+      "heating.demand"
+    ]
+  },
+  "snapshot": {
+    "plugin_id": "heating_captain",
+    "schema_version": "3.0",
+    "generated_at": "2026-01-01T10:00:00Z",
+    "rooms": [
+      {
+        "area_id": "studio_01",
+        "floor_id": "level_2",
+        "capabilities": {
+          "heating.demand": [
+            {
+              "value": 40,
+              "unit": "%",
+              "kind": "calculated",
+              "quality": "ok",
+              "measured_at": null,
+              "source": {
+                "plugin_id": "heating_captain",
+                "config_entry_id": "example_1",
+                "entity_id": "climate.north",
+                "entity_registry_id": "example_2",
+                "device_id": "example_3"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "event": {
+    "schema_version": "3.0",
+    "source": "heating_captain",
+    "timestamp": "2026-01-01T10:00:00Z",
+    "area_ids": [
+      "studio_01"
+    ],
+    "changed_capabilities": [
+      "heating.demand"
+    ],
+    "correlation_id": "example_4"
+  }
+}

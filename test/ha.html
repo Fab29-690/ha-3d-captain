@@ -1,0 +1,70 @@
+<!DOCTYPE html><html><body style="margin:0;background:#111">
+<div id="panelbox" style="position:absolute;left:0;top:0;width:1200px;height:800px"></div>
+<div id="cardbox" style="position:absolute;left:0;top:820px;width:700px"></div>
+<div id="editorbox" style="position:absolute;left:720px;top:820px;width:500px"></div>
+<script>
+// a small fake of the HA frontend's hass object + the fab3d websocket API
+const st = (entity_id, state, attributes = {}) => ({ entity_id, state, attributes });
+const states = {
+  'climate.wz': st('climate.wz','heat',{current_temperature:21,hvac_action:'heating'}),
+  'climate.test': st('climate.test', 'heat', {current_temperature:20,temperature:22}),
+  'cover.test': st('cover.test','closed',{current_position:0}),
+  'light.wohnzimmer': st('light.wohnzimmer', 'on', { friendly_name: 'Wohnzimmer Decke', brightness: 200, rgb_color: [255, 160, 80], supported_color_modes: ['rgb', 'color_temp'] }),
+  'light.kueche': st('light.kueche', 'off', { friendly_name: 'Küche', supported_color_modes: ['brightness'] }),
+  'cover.wohnzimmer': st('cover.wohnzimmer', 'open', { friendly_name: 'Rollo', current_position: 60 }),
+  'sensor.temp_wz': st('sensor.temp_wz', '21.4', { friendly_name: 'Temp WZ', device_class: 'temperature', unit_of_measurement: '°C' }),
+  'binary_sensor.tuer': st('binary_sensor.tuer', 'off', { friendly_name: 'Tür', device_class: 'door' }),
+  'sun.sun': st('sun.sun', 'above_horizon', { elevation: 20, azimuth: 200 }),
+};
+const doc = { version: 1, activePlan: 'p1', templates: { tpl_wz: { name: 'Wohnzimmer', config: { plan: 'p1', rooms: ['r1'] } } }, settings: {},
+  plans: [{ id: 'p1', name: 'Zuhause', floors: [{ id: 'f1', name: 'EG', level: 0, elevation: 0, height: 2.6 }, { id: 'f2', name: 'OG', level: 1, elevation: 2.9, height: 2.5 }],
+    rooms: [{ id: 'r1', floorId: 'f1', name: 'Wohnzimmer', area: 'wz', points: [[0,0],[5,0],[5,4],[0,4]] }, { id: 'r2', floorId: 'f1', name: 'Küche', area: 'ku', points: [[5,0],[8,0],[8,4],[5,4]] }, { id: 'r3', floorId: 'f2', name: 'Bad', area: null, points: [[0,0],[4,0],[4,4],[0,4]] }],
+    openings: [{ id: 'o1', floorId: 'f1', kind: 'window', x: 2.5, y: 0, angle: 0, width: 1.4, height: 1.3, sill: 0.9, cover: 'cover.wohnzimmer', entity: '' }], devices: [{ id: 'd1', floorId: 'f1', kind: 'light', entity: 'light.wohnzimmer', x: 2.5, y: 2 }], furniture: [], garden: [], walls: [] }] };
+window.__log = [];
+window.__store = { doc, rev: 1, subs: [] };
+const hass = {
+  user: {is_admin:true},
+  states, language: 'de', config: { latitude: 52, longitude: 13 },
+  areas: { wz: { area_id: 'wz', name: 'Wohnzimmer', floor_id: 'eg' }, ku: { area_id: 'ku', name: 'Küche', floor_id: 'eg' } },
+  floors: { eg: { floor_id: 'eg', name: 'Erdgeschoss', level: 0 } }, devices: {},
+  entities: { 'climate.wz': {entity_id:'climate.wz',area_id:'wz'}, 'light.wohnzimmer': { entity_id: 'light.wohnzimmer', area_id: 'wz' }, 'cover.wohnzimmer': { entity_id: 'cover.wohnzimmer', area_id: 'wz' }, 'sensor.temp_wz': { entity_id: 'sensor.temp_wz', area_id: 'wz' }, 'light.kueche': { entity_id: 'light.kueche', area_id: 'ku' }, 'binary_sensor.tuer': { entity_id: 'binary_sensor.tuer', area_id: 'ku' } },
+  hassUrl: (p) => 'http://ha.local:8123' + p,
+  async callWS(msg) {
+    if (msg.type === 'heating_captain/get') return { zones: [{devices:['climate.test']}] };
+    if (msg.type === 'shutter_captain/get_config') return { shutters: {'cover.wohnzimmer': {}, 'cover.test': {}} };
+    if (msg.type === 'fab3d/coordination') {
+      const model = window.__rules ||= {rules:{},status:{},revision:'a',history:[]};
+      if (msg.save) {
+        model.rules[msg.save.group] = msg.save.rule;
+        model.revision += 'b';
+        model.status[msg.save.group] = msg.save.rule.mode;
+      }
+      return structuredClone(model);
+    }
+    if (msg.type === 'fab3d/connect') return window.connectStates || { fab3d: 'loaded', shutter_captain: 'loaded', heating_captain: 'missing' };
+    __log.push(msg.type);
+    const S = window.__store;
+    if (msg.type === 'fab3d/get') return { doc: structuredClone(S.doc), rev: S.rev };
+    if (msg.type === 'fab3d/save') { S.doc = msg.doc; S.rev++; S.subs.forEach((cb) => cb({ event: 'updated', rev: S.rev })); return { rev: S.rev }; }
+    if (msg.type === 'fab3d/screens') return { screens: [{ screen: 'scr_x', name: 'Fire-Tablet · Karte', kind: 'card', user: 'Küche' }] };
+    if (msg.type === 'fab3d/backups') return { backups: [{ index: 0, at: Date.now() / 1000 - 3600 }] };
+    if (msg.type === 'history/history_during_period') return {};
+    throw new Error('unknown ' + msg.type);
+  },
+  async callService(d, s, data, target) { __log.push('svc:' + d + '.' + s + ':' + JSON.stringify(target || data)); if (d === 'light' || d === 'homeassistant') { const id = (target || {}).entity_id; const ids = Array.isArray(id) ? id : [id]; for (const e of ids) if (states[e]) states[e] = { ...states[e], state: s === 'turn_off' ? 'off' : s === 'toggle' ? (states[e].state === 'on' ? 'off' : 'on') : 'on' }; window.__push(); } },
+  connection: { subscribeMessage: async (cb, msg) => { __log.push('sub:' + msg.kind); window.__store.subs.push(cb); return () => {}; } },
+};
+window.__fixtures = states; window.__hass = hass;
+window.__push = () => { const h = { ...window.__hass, states: { ...states } }; window.__hass = h; document.querySelectorAll('fab3d-panel, fab3d-card').forEach((el) => (el.hass = h)); };
+</script>
+<script type="module">
+import './ha-stub.js';
+const panel = document.createElement('fab3d-panel'); panel.style.cssText = 'display:block;height:100%'; panel.narrow = false; panel.hass = window.__hass;
+document.getElementById('panelbox').appendChild(panel); panel.hass = window.__hass;
+const card = document.createElement('fab3d-card'); card.setConfig({ type: 'custom:fab3d-card', template: 'tpl_wz', height: 360 }); card.hass = window.__hass;
+document.getElementById('cardbox').appendChild(card); card.hass = window.__hass;
+const ed = document.createElement('fab3d-card-editor'); ed.setConfig({ type: 'custom:fab3d-card', height: 400 }); ed.hass = window.__hass;
+ed.addEventListener('config-changed', (e) => window.__log.push('config:' + JSON.stringify(e.detail.config)));
+document.getElementById('editorbox').appendChild(ed);
+window.__ready = true;
+</script></body></html>

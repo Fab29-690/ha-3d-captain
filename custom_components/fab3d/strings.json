@@ -1,0 +1,151 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "3D Captain",
+        "description": "Set up 3D Captain – afterwards you find “3D Captain” in the sidebar and the “3D Captain” card when adding dashboard cards."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "3D Captain is already set up."
+    }
+  },
+  "entity": {
+    "select": {
+      "style": {
+        "name": "Style",
+        "state": {
+          "auto": "Automatic",
+          "neon": "Neon",
+          "blueprint": "Blueprint",
+          "day": "Day",
+          "night": "Night / Focus",
+          "synthwave": "Synthwave",
+          "homely": "Homely",
+          "homely_evening": "Homely evening",
+          "winter_evening": "Winter evening",
+          "architect": "Architect's model",
+          "pastel": "Pastel",
+          "warm": "Warm / wood & paper"
+        }
+      },
+      "house_mode": {
+        "name": "House mode",
+        "state": {
+          "home": "Home",
+          "away": "Away",
+          "vacation_home": "Holiday at home",
+          "vacation_away": "Travelling",
+          "guests": "Guests",
+          "homeoffice": "Home office"
+        }
+      }
+    }
+  },
+  "services": {
+    "set_style": {
+      "name": "Set style",
+      "description": "Switches the house style – for every screen or just one.",
+      "fields": {
+        "style": {
+          "name": "Style",
+          "description": "Style key, e.g. neon or homely."
+        },
+        "screen": {
+          "name": "Screen",
+          "description": "Only this screen (ID from the settings)."
+        }
+      }
+    },
+    "reload_screens": {
+      "name": "Reload screens",
+      "description": "Reloads every open 3D Captain screen, e.g. after an update.",
+      "fields": {
+        "screen": {
+          "name": "Screen",
+          "description": "Only this screen."
+        }
+      }
+    },
+    "ask": {
+      "name": "Ask",
+      "description": "Sends a command such as “show the kitchen” or “where is the TV?” to the screens.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "The command."
+        },
+        "screen": {
+          "name": "Screen",
+          "description": "Only this screen."
+        }
+      }
+    },
+    "show": {
+      "name": "Show",
+      "description": "Flies the screens to a plan, floor, room or device, or looks through a camera.",
+      "fields": {
+        "plan": {
+          "name": "Plan",
+          "description": "Name or ID."
+        },
+        "floor": {
+          "name": "Floor",
+          "description": "Name or ID."
+        },
+        "room": {
+          "name": "Room",
+          "description": "Name or ID."
+        },
+        "entity_id": {
+          "name": "Device",
+          "description": "Entity to fly to."
+        },
+        "camera": {
+          "name": "Camera",
+          "description": "Look through this camera."
+        },
+        "screen": {
+          "name": "Screen",
+          "description": "Only this screen."
+        }
+      }
+    },
+    "announce": {
+      "name": "Announce",
+      "description": "Shows a message on every 3D Captain screen and speaks it aloud.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "Text to show and speak."
+        },
+        "speak": {
+          "name": "Speak",
+          "description": "Read the text aloud on the screens."
+        },
+        "screen": {
+          "name": "Screen",
+          "description": "Only this screen (empty = all)."
+        }
+      }
+    }
+  },
+  "issues": {
+    "connect_device_area": {
+      "title": "Room of {subject} is stored differently",
+      "description": "The plugins store different values:\n\n{values}\n\nJoint automation is paused for this device. Each plugin keeps running on its own.\n\nAlign the value in one plugin, or confirm it there under Captain Connect → Differences with “This is intended”."
+    },
+    "connect_room_floor": {
+      "title": "Floor of {subject} is stored differently",
+      "description": "The plugins store different values:\n\n{values}\n\nThis is for information only, nothing is paused.\n\nAlign the value in one plugin, or confirm it there under Captain Connect → Differences with “This is intended”."
+    },
+    "connect_window_azimuth": {
+      "title": "Window orientation of {subject} is stored differently",
+      "description": "The plugins store different values:\n\n{values}\n\nJoint automation is paused for this device. Each plugin keeps running on its own.\n\nAlign the value in one plugin, or confirm it there under Captain Connect → Differences with “This is intended”."
+    },
+    "connect_cover_thermostat": {
+      "title": "Thermostat for {subject} is stored differently",
+      "description": "The plugins store different values:\n\n{values}\n\nJoint automation is paused for this device. Each plugin keeps running on its own.\n\nAlign the value in one plugin, or confirm it there under Captain Connect → Differences with “This is intended”."
+    }
+  }
+}

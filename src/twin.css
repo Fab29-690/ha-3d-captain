@@ -1,0 +1,11 @@
+.np-app .dt{display:grid;gap:9px;padding:12px 0;font:14px/1.45 system-ui;color:inherit;overflow-wrap:anywhere;white-space:normal}
+.np-app details.dt:not([open]){display:block}
+.np-app .dt summary{cursor:pointer;font-weight:650;padding:9px 0}
+.np-app .dt article,.np-app .dt details{background:color-mix(in srgb,currentColor 6%,transparent);padding:10px;border-radius:12px;margin:6px 0}
+.np-app .dt label,.np-app .dt small{display:block;font-size:13px;margin:6px 0;color:inherit}
+.np-app .dt .dt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.np-app .dt :is(select,input,button){min-width:0;max-width:100%;border-radius:11px;padding:9px 8px;min-height:42px;font-size:14px;white-space:normal;line-height:1.2}
+.np-app .dt :is(select,input){display:block;width:100%;background:var(--paper,var(--bg));color:inherit;border:1px solid currentColor}
+.np-app.tc .tc-sheet .dt button[aria-pressed=true]{color:var(--contrast)!important;background:var(--brand)!important}
+.np-app .dt article button{display:inline-flex!important;width:auto!important;margin:3px}
+.np-app .np-room-label .dt-live{display:block!important;white-space:normal;max-width:180px;font-weight:650;font-size:12px}

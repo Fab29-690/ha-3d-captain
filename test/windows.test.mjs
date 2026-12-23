@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {position,project,read,move} from '../src/Windows.js';
+
+const state=(current_position,state='open')=>({state,attributes:{current_position}});
+for(const pos of [0,1,25,50,100])assert.equal(position(state(pos)),pos/100);
+for(const pos of [undefined,null,Infinity,-5,115,'20'])assert.equal(position(state(pos)),null);
+assert.equal(position(state(70,'unavailable')),null);
+assert.equal(position(state(null,'closed')),0);
+const item={blindCur:0};
+assert.equal(read(item,state(40)),.4);
+assert.equal(item.blindCur,.6);
+assert.equal(read(item,undefined),.4);
+const rail={position:{set(x,y,z){assert.deepEqual([x,z],[0,.099]);this.y=y}}};
+const map={repeat:{}};
+move({rail,blindTop:2.2,blind:{material:{map},position:{z:.099}}},1.1,true);
+assert.equal(map.repeat.y,20);
+assert.equal(rail.visible,true);
+assert.ok(Math.abs(rail.position.y-1.118)<1e-6);
+// A 45-degree beam through a two-metre opening with a one-metre sill.
+const uv={setXY(i,x,y){this[i]=[x,y]}};
+const p={count:3,getX:i=>i-1,getZ:i=>-1-i};
+const c={o:{width:2,height:2,sill:1,x:0,y:0},out:[0,1],u:[1,0],sun:{geometry:{attributes:{uv,position:p}}}};
+const d=Math.SQRT1_2;
+project(c,{x:0,y:d,z:d},d,1);
+assert.deepEqual(uv[0],[0,0]);
+assert.deepEqual(uv[1],[.5,.5]);
+assert.deepEqual(uv[2],[1,1]);
+project(c,{x:0,y:d,z:d},d,.5);
+assert.deepEqual(uv[1],[.5,1]);
+assert.ok(uv[2][1]>1);
+console.log('Positions, unknown states, slat spacing, rail and sun projection passed');

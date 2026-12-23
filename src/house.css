@@ -1,0 +1,24 @@
+.np-app :is(.hm,.hm-chip) ha-icon{--mdc-icon-size:22px;display:inline-flex;flex:none}
+.np-app.tc .hm-chip ha-icon{--mdc-icon-size:17px}
+.np-app.tc .tk-strip .hm-chip.hm-chip{max-width:none;gap:0 8px}
+.np-app.tc .tk-strip .hm-chip>b{max-width:180px}
+.np-app .hm-count{font-style:normal;font-size:12px;font-weight:700;min-width:18px;padding:0 5px;border-radius:9px;background:#b34a00;color:#fff;text-align:center}
+.np-app.tc .tc-sheet .hm-modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.np-app.tc .tc-sheet .hm-modes button{justify-content:flex-start;gap:11px;min-height:58px;min-width:0;padding:9px 13px;border-radius:16px;text-align:left;border:1px solid var(--rim)!important}
+.np-app.tc .tc-sheet .hm-modes button>span{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.np-app.tc .tc-sheet .hm-modes button[aria-checked=true]{background:var(--brand)!important;color:var(--contrast)!important}
+.np-app.tc .tc-sheet .hm-modes button[aria-checked=true] small{color:inherit}
+.tc .hm h3{margin-top:18px}
+.np-app.tc .tc-sheet .hm-partner{display:flex;align-items:center;gap:10px;padding:10px 13px}
+.np-app.tc .tc-sheet .hm-partner>span{flex:1;min-width:0}
+.np-app.tc .tc-sheet .hm-partner>button{flex:none;width:auto;padding:8px 12px;border-radius:13px;font-size:14px;border:1px solid var(--rim)!important}
+.np-app.tc .tc-sheet .hm-partner a{flex:none;display:inline-flex;align-items:center;min-height:44px;color:var(--brand)}
+.np-app.tc .tc-sheet .hm-differs{border-left:4px solid #d9822b;padding:10px 13px}
+.np-app.tc .tc-sheet .hm-differs .hm-take{background:var(--brand)!important;color:var(--contrast)!important}
+.np-app.tc .tc-sheet .hm-differs p{margin:0;color:var(--ink)}
+.np-app.tc .tc-sheet .hm-differs a{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:13px;font-size:14px;text-decoration:none;color:var(--ink);border:1px solid var(--rim)}
+.np-app.tc .tc-sheet .hm .tk-widget>button{justify-content:flex-start;gap:11px}
+.np-app.tc .tc-sheet .hm .tk-widget>button>span{flex:1;min-width:0}
+.np-app.tc .tc-sheet .hm-icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin:10px 0}
+.np-app.tc .tc-sheet .hm-icons button{min-height:44px;padding:0;justify-content:center;border-radius:13px;border:1px solid var(--rim)!important}
+.np-app.tc .tc-sheet .hm-icons button[aria-pressed=true]{background:var(--brand)!important;color:var(--contrast)!important}

@@ -1,0 +1,25 @@
+{
+  "domain": "fab3d",
+  "name": "3D Captain",
+  "after_dependencies": [
+    "lovelace",
+    "conversation"
+  ],
+  "codeowners": [
+    "@Fab29-690"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "frontend",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/Fab29-690/ha-3d-captain",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Fab29-690/ha-3d-captain/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.38.1"
+}

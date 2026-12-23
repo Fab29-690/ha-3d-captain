@@ -1,0 +1,11 @@
+.np-app .cc3{display:grid;gap:12px;padding:12px 0;text-align:left;overflow-wrap:anywhere;white-space:normal;color:inherit;font:14px/1.45 system-ui}
+.np-app .cc3 header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.np-app .cc3 article{display:grid;gap:5px;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 22%,transparent);padding:12px;border-radius:14px}
+.np-app .cc3 small{display:block;color:inherit;opacity:.86;font-size:13px}
+.np-app .cc3 p{margin:0;color:inherit}
+.np-app .cc3 [role=status],.np-app .cc3 [role=alert]{border-left:3px solid #d99539;padding-left:9px}
+.np-app .cc3 button{min-height:42px;width:auto;justify-self:start;padding:8px 12px;border-radius:12px}
+.np-app .cc-dialog:has(.cc3){max-height:88dvh;overflow:auto}
+.np-app .cc3 .cc3-differences ul{margin:6px 0;padding-left:20px}
+.np-app .cc3 .cc3-differences summary{cursor:pointer;padding:9px 0}
+.np-app .cc3 .cc3-differences>b{margin:0;justify-self:start;text-align:left}

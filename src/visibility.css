@@ -1,0 +1,29 @@
+.np-app .cv-panel{position:absolute;inset:10px 10px max(10px,env(safe-area-inset-bottom)) auto;z-index:150;width:min(520px,calc(100% - 20px));height:auto;max-height:none;overflow:auto;overscroll-behavior:contain;color:var(--text);background:var(--panel);padding:16px 16px 0;box-sizing:border-box}
+.cv-panel section{border:1px solid var(--line);border-radius:16px;margin:12px 0;padding:12px}
+.cv-panel article{padding:9px 0;overflow-wrap:anywhere}
+.cv-panel article+article{border-top:1px solid var(--line)}
+.cv-panel summary{cursor:pointer;color:var(--accent);padding:7px 0}
+.cv-panel small{display:block;color:var(--dim);line-height:1.45}
+.np-app .cv-panel label{display:flex;align-items:center;gap:8px;margin:8px 0;overflow-wrap:anywhere}
+.np-app .cv-panel input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.np-app .cv-panel :is(input:not([type=checkbox]),select){width:100%;min-width:0;box-sizing:border-box;min-height:42px;margin:4px 0}
+.cv-panel>div,.cv-panel footer{display:flex;gap:8px;margin:8px 0}
+.cv-panel button{flex:1;min-height:42px}
+.cv-panel footer{position:sticky;bottom:0;background:var(--panel);backdrop-filter:blur(20px);padding:10px 0;margin:0}
+.np-app .cv-panel footer button:last-child{background:var(--accent);color:var(--bg,#111)}
+.np-app .cv-open{width:100%;padding:14px;font-weight:600}
+.np-app .cv-panel{--cv-base:#182326;--cv-text:#eef5f5;--cv-sub:#bacbce;--cv-field:#2b3a3f;--cv-action:#83e1c4;--cv-edge:#445559}
+.np-app.light-ui .cv-panel,.np-app.tc-day .cv-panel{--cv-base:#fafaf7;--cv-text:#162d28;--cv-sub:#506560;--cv-field:#e9efec;--cv-action:#195e4d;--cv-edge:#cfddd8}
+.np-app .cv-panel,.np-app .cv-panel footer{background:var(--cv-base)!important;color:var(--cv-text)!important}
+.np-app .cv-panel :is(label,strong,summary,h2){color:var(--cv-text)!important;font-size:14px;line-height:1.35}
+.np-app .cv-panel h2{font-size:18px}
+.np-app .cv-panel small{color:var(--cv-sub)!important;font-size:12px}
+.np-app .cv-panel section{border-color:var(--cv-edge)}
+.np-app .cv-panel :is(button,input:not([type=checkbox]),select){color:var(--cv-text)!important;background:var(--cv-field)!important;border-radius:12px!important;font-size:14px}
+.np-app .cv-panel input::placeholder{color:var(--cv-sub)}
+.np-app .cv-panel label>select{flex:1}
+.np-app .cv-panel header{align-items:center}
+.np-app .cv-panel header button{flex:none;padding:6px 10px}
+.np-app .cv-panel footer button:last-child{background:var(--cv-action)!important;color:var(--cv-base)!important}
+.np-app .cv-panel summary{color:var(--cv-action)!important}
+.np-app .cv-panel input[type=checkbox]{accent-color:var(--cv-action)}

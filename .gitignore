@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+custom_components/fab3d/frontend/vendor/
+test/*.png
+video/out/
+*.zip
+.env
+.share-private.json

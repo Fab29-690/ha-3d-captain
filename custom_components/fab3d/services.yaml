@@ -1,0 +1,63 @@
+set_style:
+  fields:
+    style:
+      required: true
+      example: homely
+      selector:
+        select:
+          options: [realistic, neon, blueprint, day, night, synthwave, homely, homely_evening, winter_evening, architect, pastel, warm]
+          custom_value: true
+    screen:
+      selector:
+        text:
+reload_screens:
+  fields:
+    screen:
+      selector:
+        text:
+ask:
+  fields:
+    text:
+      required: true
+      example: Zeige die Küche
+      selector:
+        text:
+    screen:
+      selector:
+        text:
+show:
+  fields:
+    plan:
+      selector:
+        text:
+    floor:
+      selector:
+        text:
+    room:
+      example: Küche
+      selector:
+        text:
+    entity_id:
+      selector:
+        entity:
+    camera:
+      selector:
+        entity:
+          domain: camera
+    screen:
+      selector:
+        text:
+announce:
+  fields:
+    message:
+      required: true
+      example: Das Essen ist fertig!
+      selector:
+        text:
+    speak:
+      default: true
+      selector:
+        boolean:
+    screen:
+      selector:
+        text:
