@@ -196,6 +196,13 @@ export const changed=sc=>{if(sc._look)sc._look.stale=true};
 /** New states often change nothing that throws a shadow, so they are only compared. */
 export const check=sc=>{if(sc._look)sc._look.check=true};
 /** Lamps count in steps of four and the number never falls. Otherwise every switched lamp would prepare all surfaces again and the picture would stop for a moment. */
+/** Resolution of the picture. Small screens may draw as many points as a wall tablet does at this level, so phones stay sharp. */
+export const sharp=(q,box,dpr=window.devicePixelRatio||1)=>{
+ if(q==='high')return Math.min(dpr,2);
+ const area=(box?.clientWidth||300)*(box?.clientHeight||200),least=q==='low'?1:1.25;
+ return Math.min(dpr,2,Math.max(least,Math.sqrt((q==='low'?1e6:1.4e6)/area)));
+};
+export const smooth=(q,box)=>q!=='low'||(box?.clientWidth||300)*(box?.clientHeight||200)<45e4;
 export const keep=(sc,i,on)=>{const k=sc._look;if(!k)return false;const n=Math.max(k.lights||0,Math.ceil(Math.max(on,sc.quality==='low'?0:1)/4)*4);if(n!==k.lights){k.lights=n;k.need=true}return i<k.lights};
 const shape=sc=>{
  const n=v=>v.toFixed(2);let k=sc.sun?sc.sun.position.toArray().map(n).join():'';

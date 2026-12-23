@@ -2,6 +2,16 @@
 
 Ab 1.38.1 auf Englisch und Deutsch. From 1.38.1 on in English and German.
 
+## 1.38.4 · Status chips on the phone
+
+- Phone: status chips are no longer cut off at the edge of the screen. They wrap into two rows, the picture starts below. What does not fit opens with a tap on “+3”, alerts always stay in view.
+- Phones in landscape and small tablets: the chips in the header end with “+3” as well instead of running out of the screen. On narrow phones in landscape they were missing altogether.
+- Phone: the 3D picture is sharp at every level, and the sky fades in below the header instead of ending at a hard edge.
+- Handy: Statuschips werden am Bildschirmrand nicht mehr abgeschnitten. Sie stehen in bis zu zwei Zeilen, das Bild beginnt darunter. Was nicht hineinpasst, öffnet ein Tipp auf „+3“. Meldungen bleiben immer sichtbar.
+- Handy im Querformat und kleine Tablets: Auch in der Kopfzeile endet die Reihe jetzt mit „+3“, statt aus dem Bild zu laufen. Auf schmalen Handys im Querformat fehlten die Chips bisher ganz.
+- Handy: Das 3D-Bild ist auf jeder Leistungsstufe scharf, und der Himmel blendet unter der Kopfzeile weich ein, statt an einer harten Kante zu enden.
+- Captain Connect: no new or changed fields. Keine neuen oder geänderten Felder.
+
 ## 1.38.3 · Safer display and access rights
 
 - Security: units of temperature, humidity and CO₂ sensors and of thermostats are escaped in the room label. Before, a manipulated unit could run script in the browser.

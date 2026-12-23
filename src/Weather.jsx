@@ -90,8 +90,8 @@ export function paint(scene,T){
   if(app)delete app.dataset.sky;
   return;
  }
- const w=box.clientWidth||300,h=box.clientHeight||200,s=sky(scene.client,scene.settings),inset=box.offsetLeft>0&&app?.classList.contains('tc');
- const full=!!app?.classList.contains('tc')&&box.offsetTop<10&&h>420,key=JSON.stringify([w,h,s,inset,full,scene.settings.tablet,scene.settings.background]);
+ const w=box.clientWidth||300,h=box.clientHeight||200,s=sky(scene.client,scene.settings),inset=box.offsetLeft>0&&app?.classList.contains('tc'),under=box.offsetTop>40&&app?.classList.contains('tc');
+ const full=!!app?.classList.contains('tc')&&box.offsetTop<10&&h>420,key=JSON.stringify([w,h,s,inset,under,full,scene.settings.tablet,scene.settings.background]);
  let sky2=scene._weather;
  if(sky2?.key===key&&scene.scene.background===sky2.texture)return;
  if(!sky2){
@@ -103,6 +103,8 @@ export function paint(scene,T){
  layer.width=W;layer.height=H;
  const l=layer.getContext('2d'),g=c.getContext('2d'),tone=draw(l,W,H,k,(full?84:18)*k,s);
  if(inset){const f=l.createLinearGradient(0,0,W*.2,0);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(1,'#000');l.globalCompositeOperation='destination-in';l.fillStyle=f;l.fillRect(0,0,W,H)}
+ // On a phone the picture starts below the header: the sky fades in there instead of ending at a hard edge.
+ if(under){const f=l.createLinearGradient(0,0,0,H*.2);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(1,'#000');l.globalCompositeOperation='destination-in';l.fillStyle=f;l.fillRect(0,0,W,H)}
  g.globalAlpha=1;g.drawImage(scene._bgCanvas,0,0,W,H);
  // The evening view stays dark, the day view stays light: a sky of the other kind is toned down.
  g.globalAlpha=scene.settings.tablet==='night'?s.el>-2?.5:.95:s.el<-2?.8:1;g.drawImage(layer,0,0);g.globalAlpha=1;

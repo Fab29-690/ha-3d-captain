@@ -239,6 +239,10 @@ change('CaptainHousehold.sort(t.kind)?S.jsx(CaptainHousehold.Form,','CaptainGara
 js=js.replaceAll('!["bin","mail"].includes(CaptainHousehold.sort(t.kind))&&(0,S.jsxs)("label",{children:["','!CaptainGarage.has(t.kind)&&!["bin","mail"].includes(CaptainHousehold.sort(t.kind))&&(0,S.jsxs)("label",{children:["');
 change('!CaptainHousehold.sort(t.kind)&&(0,S.jsx)(Pe,{client:n,label:f.entity?"Live-Entit','!CaptainFurniture.isGarage(t.kind)&&!CaptainHousehold.sort(t.kind)&&(0,S.jsx)(Pe,{client:n,label:f.entity?"Live-Entit');
 change('.filter(_=>!n||_===n),y=(_,w)=>(!n||w.group===n)&&','.filter(_=>!n||_===n||n==="Au\\xDFen"&&_==="Auto & Garage"),y=(_,w)=>(!n||w.group===n||n==="Au\\xDFen"&&w.group==="Auto & Garage")&&');
+// Phones: resolution by the size of the picture instead of one point per CSS pixel.
+change('n.setPixelRatio(t==="low"?1:Math.min(window.devicePixelRatio||1,t==="medium"?1.25:2))','n.setPixelRatio(CaptainLook.sharp(t,this.container))');
+change('antialias:t!=="low"','antialias:CaptainLook.smooth(t,this.container)');
+change('this.renderer.setSize(t,n,!1),this.renderer.domElement.style.width=t+"px"','this.renderer.setPixelRatio(CaptainLook.sharp(this.quality,this.container)),this.renderer.setSize(t,n,!1),this.renderer.domElement.style.width=t+"px"');
 // After a change of the level the lamps are lit at once, not only with the next message from Home Assistant.
 change('this.quality=t,this._initRenderer(),this.rebuild())','this.quality=t,this._initRenderer(),this.rebuild(),this.client&&this.updateStates())');
 // Finish of the tablet views (Look.js): surfaces, contact shading, shadows and reflections depending on the level of the device.

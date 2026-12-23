@@ -1,12 +1,12 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {HouseChip} from './House.jsx';
 import {AgendaChip,Under} from './Agenda.jsx';
 import {useEvents} from './events.js';
 import {addDays,calendars,chosen,days,firstDay,grid,load,onDay,sameDay,startOf,upcoming} from './calendar.js';
 const words={
- de:{today:'Heute',tomorrow:'Morgen',allDay:'Ganztägig',none:'Keine Termine',prev:'Voriger Monat',forward:'Nächster Monat',pick:'Kalender auswählen',empty:'Home Assistant hat noch keinen Kalender. Lege ihn unter Einstellungen → Geräte & Dienste an.',off:'Kein Kalender ausgewählt.',failed:'Nicht erreichbar',retry:'Erneut versuchen',loading:'Termine werden geladen …',untitled:'Ohne Titel',shared:'Gilt für alle Anzeigen dieses 3D-Captain-Projekts.',until:'bis',calendar:'Kalender öffnen',
+ de:{more:n=>`${n} weitere Statuschips zeigen`,less:'Weniger',today:'Heute',tomorrow:'Morgen',allDay:'Ganztägig',none:'Keine Termine',prev:'Voriger Monat',forward:'Nächster Monat',pick:'Kalender auswählen',empty:'Home Assistant hat noch keinen Kalender. Lege ihn unter Einstellungen → Geräte & Dienste an.',off:'Kein Kalender ausgewählt.',failed:'Nicht erreichbar',retry:'Erneut versuchen',loading:'Termine werden geladen …',untitled:'Ohne Titel',shared:'Gilt für alle Anzeigen dieses 3D-Captain-Projekts.',until:'bis',calendar:'Kalender öffnen',
   action:'Aktion',actions:{toggle:'Umschalten',run:'Szene oder Skript starten',service:'Dienst aufrufen',navigate:'Seite öffnen',url:'Adresse öffnen'},service:'Dienst',data:'Daten (JSON)',address:'Adresse',badData:'Das ist kein gültiges JSON.',place:'Platz',places:{top:'Oben am Bildschirm',clock:'Bei der Uhr',favorites:'Unter Favoriten'},open:'Öffnen',stop:'Anhalten',close:'Schließen',gone:'Nicht verfügbar',start:'Starten',confirm:'Noch einmal tippen',noFavoritesUser:'Noch keine Favoriten. Ein Administrator kann sie einrichten.',noFavorites:'Noch keine Favoriten. Füge über „Bearbeiten“ Geräte oder Buttons hinzu.',entity:'Gerät',button:'Button',inMenu:'Favoriten in der Menüleiste zeigen',favHint:'Ein Button kann schalten, eine Szene starten, einen Dienst aufrufen oder eine Seite öffnen.',edit:'Bearbeiten',done:'Fertig',intro:'Deine Status-Chips stehen oben am Bildschirm. Jeden Chip kannst du auch zur Uhr oder zu den Favoriten legen.',kinds:{control:'Steuern',value:'Anzeigen',warn:'Meldung'},about:{control:'Tippen schaltet das Gerät.',value:'Zeigt den aktuellen Wert.',warn:'Erscheint nur, wenn die Bedingung zutrifft.'},search:'Gerät oder Sensor suchen',change:'Ändern',name:'Name',auto:'Automatisch',icon:'Symbol',when:'Bedingung',ops:{'=':'ist','!=':'ist nicht','>':'größer als','<':'kleiner als'},val:'Wert',on:'an',level:'Stufe',levels:{info:'Hinweis',warn:'Warnung',alarm:'Alarm'},ok:'Auch zeigen, wenn alles in Ordnung ist',up:'Nach oben',down:'Nach unten',remove:'Entfernen',new:'Neu',missing:'Diese Entität ist nicht verfügbar oder ausgeblendet.',nothing:'Nichts gefunden.'},
- en:{today:'Today',tomorrow:'Tomorrow',allDay:'All day',none:'No events',prev:'Previous month',forward:'Next month',pick:'Choose calendars',empty:'Home Assistant has no calendar yet. Add one under Settings → Devices & services.',off:'No calendar selected.',failed:'Not available',retry:'Try again',loading:'Loading events …',untitled:'Untitled',shared:'Applies to all screens of this 3D Captain project.',until:'until',calendar:'Open calendar',
+ en:{more:n=>`Show ${n} more status chips`,less:'Less',today:'Today',tomorrow:'Tomorrow',allDay:'All day',none:'No events',prev:'Previous month',forward:'Next month',pick:'Choose calendars',empty:'Home Assistant has no calendar yet. Add one under Settings → Devices & services.',off:'No calendar selected.',failed:'Not available',retry:'Try again',loading:'Loading events …',untitled:'Untitled',shared:'Applies to all screens of this 3D Captain project.',until:'until',calendar:'Open calendar',
   action:'Action',actions:{toggle:'Switch',run:'Start scene or script',service:'Call a service',navigate:'Open a page',url:'Open an address'},service:'Service',data:'Data (JSON)',address:'Address',badData:'This is not valid JSON.',place:'Position',places:{top:'Top of the screen',clock:'Next to the clock',favorites:'In favourites'},open:'Open',stop:'Stop',close:'Close',gone:'Not available',start:'Start',confirm:'Tap again',noFavoritesUser:'No favourites yet. An administrator can set them up.',noFavorites:'No favourites yet. Use “Edit” to add devices or buttons.',entity:'Device',button:'Button',inMenu:'Show favourites in the menu bar',favHint:'A button can switch, start a scene, call a service or open a page.',edit:'Edit',done:'Done',intro:'Your status chips sit at the top of the screen. You can also place each chip next to the clock or in the favourites.',kinds:{control:'Control',value:'Show',warn:'Alert'},about:{control:'A tap switches the device.',value:'Shows the current value.',warn:'Appears only while the condition is met.'},search:'Search device or sensor',change:'Change',name:'Name',auto:'Automatic',icon:'Icon',when:'Condition',ops:{'=':'is','!=':'is not','>':'greater than','<':'less than'},val:'Value',on:'on',level:'Level',levels:{info:'Info',warn:'Warning',alarm:'Alarm'},ok:'Also show while everything is fine',up:'Move up',down:'Move down',remove:'Remove',new:'New',missing:'This entity is unavailable or hidden.',nothing:'Nothing found.'}
 };
 /** Only Home Assistant administrators change plans and settings. The integration refuses everyone else as well. */
@@ -34,10 +34,36 @@ export function Board(props){
  const [ref,inline]=useInline(props.view);
  return <div className="tc-board" ref={ref}>{inline===false&&<Tiles {...props}/>}</div>;
 }
+/** No chip is cut off: they wrap into two rows on a phone and one row in the header. What does not fit waits behind "+3". */
+function useFit(ref,more,open,l){
+ const last=useRef('');
+ const fit=()=>{
+  const strip=ref.current,button=more.current;if(!strip?.clientWidth)return;
+  const chips=[...strip.querySelectorAll('.fx-schip')].filter(e=>e!==button),below=getComputedStyle(strip).position==='absolute';
+  const key=[strip.clientWidth,below,open,chips.map(e=>e.innerText+e.className).join()].join('|'),off=()=>strip.querySelectorAll('[data-off]').length;
+  if(last.current===key+off())return;
+  for(const e of chips)e.removeAttribute('data-off');
+  button.hidden=true;strip.removeAttribute('data-full');
+  const rows=()=>[...new Set([...chips.filter(e=>!e.hasAttribute('data-off')),...button.hidden?[]:[button]].map(e=>e.offsetTop))].length,max=below?2:1;
+  if(rows()>max){
+   // Alerts come first, so they are never the ones that wait.
+   strip.setAttribute('data-full','');button.hidden=false;
+   const queue=[...chips].sort((a,b)=>a.offsetTop-b.offsetTop||a.offsetLeft-b.offsetLeft);let n=0;
+   const label=()=>{button.textContent=open?l.less:'+'+n;button.setAttribute('aria-label',open?l.less:l.more(n))};label();
+   while(!open&&rows()>max&&queue.length>1){queue.pop().setAttribute('data-off','');n++;label()}
+  }
+  // The picture starts below the rows. Opened chips lie over it instead of moving it.
+  if(!open)strip.closest('.tc').style.setProperty('--strip',(below&&chips.length?strip.offsetHeight:0)+'px');
+  last.current=key+off();
+ };
+ useLayoutEffect(fit);
+ useEffect(()=>{const o=new ResizeObserver(fit);o.observe(ref.current);o.observe(ref.current.firstChild);return ()=>o.disconnect()},[open]);
+}
 /** Status chips at the top of the screen. */
 export function Strip(props){
- const [ref,inline,noClock]=useInline(props.view),{client,settings,Chips}=props;
- return <div className={'tk-strip'+(props.busy?' busy':'')} ref={ref}><div><HouseChip client={client} open={props.house}/>{noClock&&<AgendaChip client={client} settings={settings} display={props.display} now={props.now} open={props.calendar}/>}{inline&&<Tiles {...props}/>}<Chips client={client} settings={{...settings,statusChips:at(settings,'top')}}/></div></div>;
+ const [ref,inline,noClock]=useInline(props.view),{client,settings,Chips}=props,more=useRef(null),[open,setOpen]=useState(false);
+ useFit(ref,more,open,text(client));
+ return <div className={'tk-strip'+(props.busy?' busy':'')+(open?' open':'')} ref={ref}><div><HouseChip client={client} open={props.house}/>{noClock&&<AgendaChip client={client} settings={settings} display={props.display} now={props.now} open={props.calendar}/>}{inline&&<Tiles {...props}/>}<Chips client={client} settings={{...settings,statusChips:at(settings,'top')}}/><button ref={more} type="button" className="fx-schip tk-more" aria-expanded={open} onClick={()=>setOpen(!open)}/></div></div>;
 }
 function Event({client,e,day,all}){
  const l=text(client);

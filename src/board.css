@@ -18,21 +18,26 @@
 .np-app.tc :is(.tc-board,.tk-strip,.tk-fav) .tk-next svg{flex:none;color:var(--brand)}
 .tc-night .tc-board:has(~.tc-nav>:nth-child(6)){bottom:calc(max(9%,env(safe-area-inset-bottom,0px)) + 329px)}
 @media(max-height:640px){.tc-night .tc-board{top:90px}}
-/* Status chips at the top; below 780px they move to a row under the header */
-.np-app.tc .tc-head>.tk-strip{flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none;pointer-events:none}
-.np-app.tc .tk-strip::-webkit-scrollbar{display:none}
-.np-app.tc .tk-strip>div{display:flex;gap:7px;width:max-content;margin:0 auto;padding:1px}
-.np-app.tc .tk-strip .fx-statuschips{flex-direction:row;gap:7px}
+/* Status chips at the top; below 780px they move to two rows under the header. Board.jsx puts what does not fit behind "+3" */
+.np-app.tc .tc-head>.tk-strip{flex:1;min-width:0;display:flex;pointer-events:none}
+.np-app.tc .tk-strip>div{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;width:100%;padding:1px}
+.np-app.tc .tk-strip .fx-statuschips{display:contents}
+.np-app.tc .tk-strip :is([data-off],.tk-more[hidden]){display:none}
+.np-app.tc .tk-strip[data-full] .fx-schip.warn{order:-1}
+.np-app.tc .tk-strip .tk-more{order:1;justify-content:center;font-weight:650;color:var(--brand)!important}
+.np-app.tc .tk-strip.open>div{max-height:60vh;overflow:auto;pointer-events:auto}
 .np-app.tc .tk-strip .fx-schip{pointer-events:auto;width:auto;max-width:230px;flex-wrap:nowrap}
 .np-app.tc .tk-strip .fx-schip :is(span,b){flex:0 1 auto;padding:0}
-@container(max-width:780px){
+.np-app.tc .tk-strip .fx-schip b{flex:none;max-width:100%}
+@container(max-width:780px) and (min-height:501px){
  .np-app.tc .tc-head>.tk-strip{position:absolute;top:100%;left:0;right:0;padding:0 10px}
  .np-app.tc .tk-strip.busy{display:none}
- .np-app.tc .tk-strip .fx-schip{min-height:40px}
+ .np-app.tc .tk-strip>div{gap:6px}
+ .np-app.tc .tk-strip .fx-schip{min-height:40px;max-width:100%;padding-inline:9px;gap:0 6px;font-size:13px}
  .np-app.tc .tc-head>.tc-picker{margin-left:auto}
- .np-app.tc:has(.tk-strip:not(.busy) .fx-schip)>.np-view3d{top:calc(106px + env(safe-area-inset-top,0px))}
+ .np-app.tc:has(.tk-strip:not(.busy) .fx-schip)>.np-view3d{top:calc(64px + var(--strip,42px) + env(safe-area-inset-top,0px))}
 }
-@container(max-width:780px) and (max-height:500px){.np-app.tc .tc-head>.tk-strip{display:none}.np-app.tc:has(.tk-strip)>.np-view3d{top:49px}}
+@container(max-width:780px) and (max-height:500px){.np-app.tc:has(.tk-strip)>.np-view3d{top:49px}.np-app.tc .tk-strip.busy{visibility:hidden}}
 /* Favourites: small quick dial */
 .np-app.tc .tc-sheet:has(.tk-fav){width:min(330px,calc(100% - 20px))}
 .np-app.tc .tk-fav .fx-schip{margin:0}

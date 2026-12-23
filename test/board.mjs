@@ -44,6 +44,7 @@ export async function check(p,panel){
  if(process.env.BOARD==='furniture')return (await import('./floors.mjs')).furniture(p,panel);
  if(process.env.BOARD==='lamps')return (await import('./lamps.mjs')).lamps(p,panel);
  if(process.env.BOARD==='cars')return (await import('./cars.mjs')).cars(p,panel);
+ if(process.env.BOARD==='chips')return (await import('./chips.mjs')).chips(p,panel);
  if(process.env.BOARD==='household')return (await import('./household.mjs')).household(p,panel);
  if(process.env.BOARD==='planmenu')return (await import('./planmenu.mjs')).planmenu(p,panel);
  if(process.env.BOARD==='dates')return (await import('./dates.mjs')).dates(p,panel);
@@ -99,7 +100,7 @@ export async function check(p,panel){
  await p.waitForFunction(()=>window.__store.doc.settings.statusChips?.[3]?.place==='clock',null,{timeout:6000});
  await p.keyboard.press('Escape');
  const board=panel.locator('.tk-strip');
- assert.equal(await board.locator('.fx-schip').count(),3);
+ assert.equal(await board.locator('.fx-schip:not(.tk-more)').count(),3);
  assert.equal(await panel.locator('.tc-board .fx-schip').count(),1);
  await shot('board-chips');
  assert.deepEqual(await services(),[]);
@@ -161,12 +162,15 @@ export async function check(p,panel){
   await p.waitForTimeout(350);
   const hit=await panel.evaluate(el=>{
    const r=el.shadowRoot,box=s=>{const e=r.querySelector(s);if(!e)return;const b=e.getBoundingClientRect();return b.width&&b.height?b:null};
-   const out=[],seen=new Set([...r.querySelectorAll('.tk-strip .fx-schip,.tc-board .fx-schip')].filter(e=>e.getClientRects().length).map(e=>e.title));
+   const out=[],seen=new Set([...r.querySelectorAll('.tk-strip .fx-schip:not(.tk-more),.tc-board .fx-schip')].filter(e=>e.getClientRects().length).map(e=>e.title));
    // The events stand below the date or, without the large clock, in a chip at the top. Never twice, never missing.
    const dates=[...r.querySelectorAll('.tk-agenda,.tk-next')].filter(e=>e.getClientRects().length);
    if(dates.length!==1&&!(innerWidth<=780&&innerHeight<=500))out.push('events '+dates.length);
    if(dates[0]?.matches('.tk-agenda'))seen.add('events');
-   if(seen.size!==5)out.push('tiles '+seen.size);
+   // What does not fit is counted on "+2" and opens with a tap.
+   const more=r.querySelector('.tk-more'),waiting=more?.getClientRects().length?+more.textContent:0;
+   if(seen.size+waiting!==5)out.push('tiles '+seen.size+' + '+waiting);
+   for(const e of r.querySelectorAll('.tk-strip .fx-schip')){const b=e.getBoundingClientRect(),f=box('.tk-strip');if(b.width&&(b.left<f.left-1||b.right>f.right+1||b.left<0||b.right>innerWidth))out.push('cut off '+e.innerText)}
    for(const a of ['.tc-board','.tk-strip']){
     const b=box(a);if(!b||!r.querySelector(a+' .fx-schip'))continue;
     if(b.left<0||b.right>innerWidth||b.bottom>innerHeight||b.height<40)out.push(a+' frame '+JSON.stringify(b));
