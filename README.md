@@ -8,6 +8,12 @@
 
 All pictures show an invented example house.
 
+## Video
+
+A two-minute tour with sound and captions, including Captain Connect. The voice is computer generated.
+
+https://github.com/user-attachments/assets/27794eb5-e040-4ad2-9bda-7590927fd7c8
+
 ## What it does
 
 - **Three views.** *Living studio* is a bright 3D view, *Evening mode* a dark one with warm light, *Room plan* a fixed top view with a room list. *Automatic* follows the sun.

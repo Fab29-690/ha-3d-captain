@@ -8,6 +8,12 @@
 
 Alle Bilder zeigen ein erfundenes Beispielhaus.
 
+## Video
+
+Zwei Minuten Rundgang mit Ton und Untertiteln, auch durch Captain Connect. Die Stimme ist computererzeugt.
+
+https://github.com/user-attachments/assets/9026fe39-44b9-48da-a7fc-71d536006f88
+
 ## Was es kann
 
 - **Drei Ansichten.** *Wohnatelier* ist eine helle 3D-Ansicht, *Abendmodus* eine dunkle mit warmem Licht, *Raumplan* eine feste Draufsicht mit Raumliste. *Automatisch* richtet sich nach der Sonne.
