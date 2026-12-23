@@ -3,19 +3,21 @@ import fs from 'node:fs';
 import {build} from 'esbuild';
 const out='custom_components/fab3d/';
 const version=JSON.parse(fs.readFileSync(out+'manifest.json','utf8')).version;
+// The same result on Windows and Linux, whatever line endings Git checked out.
+const read=file=>fs.readFileSync(file,'utf8').replaceAll('\r\n','\n');
 const base='release-1.25.0/custom_components/fab3d/';
 const pack=(entry,globalName)=>build({entryPoints:[entry],bundle:true,format:'iife',globalName,minify:true,write:false,jsx:'automatic',define:{__CAPTAIN_VERSION__:JSON.stringify(version)},plugins:[{name:'react',setup(b){
  b.onResolve({filter:/^react(\/jsx-runtime)?$/},a=>({path:a.path,namespace:'host'}));
  b.onLoad({filter:/.*/,namespace:'host'},a=>({contents:'module.exports='+ (a.path==='react'?'pn':'L')}));
 }}]});
 const bundle=await pack('src/Connect3.jsx','CaptainV3'),board=await pack('src/Board.jsx','CaptainBoard'),thumbs=await pack('src/Thumbs.jsx','CaptainThumbs'),floors=await pack('src/Floors.jsx','CaptainFloors'),weather=await pack('src/Weather.jsx','CaptainWeather'),settings=await pack('src/Settings.jsx','CaptainSettings'),furniture=await pack('src/Furniture.js','CaptainFurniture'),look=await pack('src/Look.js','CaptainLook'),household=await pack('src/Household.jsx','CaptainHousehold'),garage=await pack('src/CarForm.jsx','CaptainGarage');
-let js=fs.readFileSync(base+'frontend/fab3d.js','utf8');
+let js=read(base+'frontend/fab3d.js');
 function change(a,b){
  if(js.split(a).length!==2)throw Error(a);
  js=js.replace(a,()=>b);
 }
 change('var CaptainMobile=',bundle.outputFiles[0].text+'\n'+board.outputFiles[0].text+'\n'+thumbs.outputFiles[0].text+'\n'+floors.outputFiles[0].text+'\n'+weather.outputFiles[0].text+'\n'+settings.outputFiles[0].text+'\n'+look.outputFiles[0].text+'\n'+household.outputFiles[0].text+'\n'+garage.outputFiles[0].text+'\nvar CaptainMobile=');
-change('s_=(jy+', 's_=(jy+'+JSON.stringify(fs.readFileSync('src/connect3.css','utf8'))+'+');
+change('s_=(jy+', 's_=(jy+'+JSON.stringify(read('src/connect3.css'))+'+');
 change('m===7?(0,a.jsx)(Ue,{data:h})','m===7?a.jsxs(a.Fragment,{children:[a.jsx(CaptainV3.Panel,{client:n}),a.jsx(Ue,{data:h})]})');
 change('r&&e.hass?.user?.is_admin&&(0,W.jsx)(ue,{client:e})','r&&W.jsx(CaptainV3.Panel,{client:e}),r&&e.hass?.user?.is_admin&&(0,W.jsx)(ue,{client:e})');
 change('shutter_captain/get_config','shutter_captain/public');
@@ -36,7 +38,7 @@ change('o.sash&&(o.tilt,o.sash.rotation.x=-.18*o.cur)','o.sash&&CaptainV3.Render
 change('r.target=isNaN(d)?u?1:0:Math.max(0,Math.min(90,d))/10.3','const windowState=t.twinById?.get(c.entity)?.["window.state"]?.value??p?.state;r.swing=windowState==="open"&&isNaN(d);r.target=isNaN(d)?["open","tilted"].includes(windowState)||u?1:0:Math.max(0,Math.min(90,d))/10.3;CaptainV3.Render.sash(r)');
 change('pos:r.pos,color:d,bri:u.bri','pos:r.pos,color:d,bri:CaptainV3.Render.brightness(r.plan,c,u.bri)');
 change('pos:y,color:b,bri:h.bri','pos:y,color:b,bri:CaptainV3.Render.brightness(r.plan,c.entity,h.bri)');
-change('s_=(jy+', 's_=(jy+'+JSON.stringify(fs.readFileSync('src/twin.css','utf8'))+'+');
+change('s_=(jy+', 's_=(jy+'+JSON.stringify(read('src/twin.css'))+'+');
 change('r&&W.jsx(CaptainV3.Panel,{client:e}),','r&&W.jsx(CaptainV3.Panel,{client:e}),r&&W.jsxs("details",{children:[W.jsx("summary",{children:e.language?.startsWith("en")?"Building twin":"Gebäudezwilling"}),W.jsx(CaptainV3.Twin.Layers,{client:e,plan:n,setDoc:t})]}),');
 change('this.enabled("heat")&&this._buildFloorLoops()','this._buildFloorLoops()');
 change('o.line.material.opacity=i&&this.enabled("heat")?.9:0,o.heating=i','const circuit=o.e.plan.twin?.circuits?.[o.e.room.id],act=n.states[circuit],demand=n.twinFeed?.get(o.e.room.area)?.find(x=>x.key==="heating.circuit"&&x.kind!=="requested"&&(!x.entity||n.states[x.entity]));if(circuit)i=act?.state==="on"||act?.attributes.hvac_action==="heating";if(demand)i=[true,"on","heating"].includes(demand.value);const visible=this.enabled("heat")||n.twinLayers?.includes("heat");o.line.material.opacity=visible?(i?.9:.15):0,o.heating=visible&&i');
@@ -44,7 +46,7 @@ change('entitiesOfArea(t){if(!t)return[];let n=[];for(let a in this.states){if(t
 change('q.download="fab3d-"','q.download="3d-captain-"');
 change('style|design|fab3d style','style|design|3d captain style');
 // Calendar and widgets of the tablet view. The tiles reuse the status chips (tv) and their settings.
-change('s_=(jy+', 's_=(jy+'+JSON.stringify(fs.readFileSync('src/board.css','utf8')+fs.readFileSync('src/household.css','utf8')+fs.readFileSync('src/cameras.css','utf8')+fs.readFileSync('src/editor.css','utf8')+fs.readFileSync('src/house.css','utf8')+fs.readFileSync('src/lighting.css','utf8')+fs.readFileSync('src/floors.css','utf8')+fs.readFileSync('src/weather.css','utf8')+fs.readFileSync('src/settings.css','utf8'))+'+');
+change('s_=(jy+', 's_=(jy+'+JSON.stringify(read('src/board.css')+read('src/household.css')+read('src/cameras.css')+read('src/editor.css')+read('src/house.css')+read('src/lighting.css')+read('src/floors.css')+read('src/weather.css')+read('src/settings.css'))+'+');
 change('heat:ccView,toggle:ccToggle,view:f,panel:h})','heat:ccView,toggle:ccToggle,view:f,panel:h,board:{client:e,settings:ge,display:o.captainDisplay,Chips:tv,press:ov,value:He,save:patch=>i(d=>({...d,settings:{...d.settings,...patch}}))}})');
 change('toggle:s,view:M,panel:p}){','toggle:s,view:M,panel:p,board}){');
 change('"Media","Gebäudezwilling"]','"Media","Gebäudezwilling","Kalender","Chips & Widgets","Favoriten","Kameras","Hausmodus"]');
