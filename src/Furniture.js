@@ -1,6 +1,7 @@
 import {lamps} from './Lamps.js';
 import {outdoor} from './Outdoor.js';
 import {cars} from './Cars.js';
+import {real} from './Real.js';
 export {isCar,isGarage,isCarport,holds,order,gates,moveGates,careful} from './Cars.js';
 // More furniture and everyday objects. Built from the same primitives as the existing library:
 // width along x, depth along z (front = +z), standing on y = 0. Sizes follow the item, so stretching works.
@@ -358,6 +359,12 @@ export function build(kit,group,f,three,parts,tint){
  const def=Object.hasOwn(D,f.kind)&&D[f.kind];
  if(!def)return false;
  def.build(tools(kit,group,f,three,parts,tint));
+ return true;
+}
+/** The basic furniture in natural shapes, for the tablet views. False = draw the plain model. */
+export function natural(kit,group,f,three,parts,tint){
+ if(!kit.fine||!Object.hasOwn(real,f.kind))return false;
+ real[f.kind](tools(kit,group,f,three,parts,tint));
  return true;
 }
 function tools(kit,group,f,three,parts,tint){

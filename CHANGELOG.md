@@ -2,6 +2,22 @@
 
 Ab 1.38.1 auf Englisch und Deutsch. From 1.38.1 on in English and German.
 
+## 1.39.0 · Closer to a real home
+
+- Furniture and objects in Wohnatelier and Abendmodus have natural shapes: upholstery with cushions, beds with pillows and blankets, kitchens with sink and hob, shelves with books, plants and trees with leaves, folded curtains and much more. Colours, sizes and assigned devices stay as they are.
+- Walls have a light cut edge without drawn lines and skirting boards. Sunlight is stronger, wood and lawn look calmer, and the lawn no longer repeats visibly. A heating radiator still turns orange.
+- Drawing takes about as long as before, because the parts of an object are now drawn together.
+- Room menu: where Heating Captain looks after a thermostat, temperature, mode and profile go through Heating Captain. Without Heating Captain everything works as before.
+- All menus: the close button sits at the very top right and stays there while scrolling.
+- House mode, “Other Captains”: if a plugin does not report, the menu says which setting is missing there.
+- Möbel und Gegenstände in Wohnatelier und Abendmodus haben natürliche Formen: Polster mit Kissen, Betten mit Decke, Küchen mit Spüle und Kochfeld, Regale mit Büchern, Pflanzen und Bäume mit Blättern, Vorhänge mit Falten und vieles mehr. Farben, Maße und zugeordnete Geräte bleiben.
+- Wände haben eine helle Schnittkante ohne gezeichnete Linien und Sockelleisten. Das Sonnenlicht ist kräftiger, Holz und Rasen wirken ruhiger, und der Rasen wiederholt sich nicht mehr sichtbar. Ein heizender Heizkörper wird weiterhin orange.
+- Das Zeichnen dauert etwa so lange wie bisher, weil die Teile eines Gegenstands jetzt zusammen gezeichnet werden.
+- Zimmermenü: Wo Heating Captain ein Thermostat betreut, laufen Temperatur, Betriebsart und Profil über Heating Captain. Ohne Heating Captain bleibt alles wie bisher.
+- Alle Menüs: Der Schließen-Knopf sitzt ganz oben rechts und bleibt beim Blättern dort.
+- Hausmodus, „Andere Captains“: Meldet sich ein Plugin nicht, steht dort, welche Einstellung in ihm fehlt.
+- Captain Connect: no new or changed fields. Keine neuen oder geänderten Felder.
+
 ## 1.38.4 · Status chips on the phone
 
 - Phone: status chips are no longer cut off at the edge of the screen. They wrap into two rows, the picture starts below. What does not fit opens with a tap on “+3”, alerts always stay in view.

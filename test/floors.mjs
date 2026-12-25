@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 const VIEWS={day:1,night:2,plan:3},SIZES=[[1280,800],[1024,768],[800,1280],[390,760],[844,390]];
 export const size=async(p,w,h)=>{await p.setViewportSize({width:w,height:h});await p.evaluate(([w,h])=>{for(const id of ['#cardbox','#editorbox'])document.querySelector(id).style.display='none';Object.assign(document.querySelector('#panelbox').style,{width:w+'px',height:h+'px'})},[w,h]);await p.waitForTimeout(250)};
-export const view=async(p,panel,v)=>{await panel.locator('.tc-picker').click();await panel.locator('.tc-sheet .tc-choice').nth(VIEWS[v]).click();await p.waitForTimeout(1300)};
+/** The room menu reaches up to the top and covers the choice of view: close it first, by its X. */
+export const leaveRoom=async panel=>{const x=panel.locator('.fx-room>header').getByRole('button',{name:'Schließen',exact:true});if(await x.isVisible().catch(()=>false)){await x.click();await panel.locator('.fx-room').waitFor({state:'detached'})}};
+export const view=async(p,panel,v)=>{await leaveRoom(panel);await panel.locator('.tc-picker').click();await panel.locator('.tc-sheet .tc-choice').nth(VIEWS[v]).click();await p.waitForTimeout(1300)};
 // (setPointerCapture is stubbed below because scripted fingers have no real pointer behind them.)
 export async function floors(p,panel){
  const n=+process.env.FLOORS,sw=panel.locator('.tf'),pic=name=>p.screenshot({path:`test/floors-${n}-${name}.png`});

@@ -28,7 +28,7 @@ function glow(T,group,material,radius,materials){
 function draw({three:T,build,Kit,style,item}){
  studio=studio||open(T);
  const {renderer,scene,camera}=studio,materials=[];let lamp=null;
- const kit=new Kit(style,materials,null),group=new T.Group();
+ const kit=Object.assign(new Kit(style,materials,null),{fine:true,detail:0}),group=new T.Group();
  for(const f of item.items||[item]){
   const {group:part,parts}=build(kit,f);if(parts?.shade&&!item.items)lamp=parts;
   part.position.set(f.dx||0,f.elev&&item.items?f.elev:0,f.dy||0);part.rotation.y=-(f.rot||0);group.add(part);

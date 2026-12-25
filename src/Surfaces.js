@@ -77,12 +77,12 @@ export function floorSurface(T,plan,room,material,quality,original){
     ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.stroke();
   }
   for(const f of plan.furniture||[]){
-    if(f.floorId!==room.floorId||!f.w||!f.d||f.elevation>0||/mirror|solar|rug|tv|speaker|soundbar/.test(f.kind))continue;
+    if(f.floorId!==room.floorId||!f.w||!f.d||f.elevation>0||/mirror|solar|rug|tv|speaker|soundbar|plant|tree|bush|palm|monstera|cactus|lamp|stool|curtain|conifer/.test(f.kind))continue;
     const r=Math.hypot(f.w,f.d)/2+.3;
     if(f.x<x-r||f.x>x+w+r||f.y<z-r||f.y>z+h+r)continue;
     ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot||0);
-    ctx.globalAlpha=/chair|table|desk/.test(f.kind)?.15:.38;
-    ctx.shadowColor='#221911';ctx.shadowBlur=scale*.16;
+    ctx.globalAlpha=/chair|table|desk/.test(f.kind)?.1:.26;
+    ctx.shadowColor='#221911';ctx.shadowBlur=scale*.22;
     ctx.fillRect(-f.w*.47,-f.d*.47,f.w*.94,f.d*.94);
     ctx.restore();
   }

@@ -27,7 +27,14 @@ change('l&&(l.current=j);let[Y,F]', 'CaptainV3.Twin.useRuntime(e,u==="3d");l&&(l
 change('"Captain Connect","Media"]','"Captain Connect","Media","Gebäudezwilling"]');
 change('a.jsx("button",{onClick:()=>x(8),children:"Media"})','a.jsx("button",{onClick:()=>x(9),children:n.language?.startsWith("en")?"Building twin":"Gebäudezwilling"}),a.jsx("button",{onClick:()=>x(8),children:"Media"})');
 change('m===8?a.jsx(CaptainMobile.Media','m===9?a.jsx(CaptainV3.Twin.Layers,{client:n,plan:t,setDoc:o}):m===8?a.jsx(CaptainMobile.Media');
-change('L.jsx(CaptainMobile.NowPlaying,{client:e,ids:c}),','L.jsx(CaptainMobile.NowPlaying,{client:e,ids:c}),L.jsx(CaptainV3.Twin.Facts,{client:e,room:n,plan:t}),');
+// The head with the close button comes first in the room menu. Scenes, music and facts follow below it.
+const more='L.jsx(CaptainBridge.LightScenes,{client:e,room:n},n.id),L.jsx(CaptainMobile.NowPlaying,{client:e,ids:c}),';
+change(more+'(0,L.jsxs)("header"','(0,L.jsxs)("header"');
+change('onClick:a,children:"\\u2715"})]})]}),(0,L.jsxs)("div",{className:"np-actions"','"aria-label":"Schlie\xDFen",onClick:a,children:"\\u2715"})]})]}),'+more+'L.jsx(CaptainV3.Twin.Facts,{client:e,room:n,plan:t}),(0,L.jsxs)("div",{className:"np-actions"');
+change('(0,t.jsx)("button",{onClick:l,children:"Abbrechen"})]}),(0,t.jsx)("small"','(0,t.jsx)("button",{className:"np-x","aria-label":"Abbrechen",onClick:l,children:"\\u2715"})]}),(0,t.jsx)("small"');
+// A thermostat that Heating Captain looks after is operated through Heating Captain.
+change('function Ku({client:e,eid:t}){','function Ku(q){return L.jsx(CaptainV3.Heating.Thermostat,{...q,Plain:PlainThermostat})}function PlainThermostat({client:e,eid:t}){');
+change('f=m=>l("climate","set_temperature",{temperature:Math.round(m/d)*d})','f=m=>CaptainV3.Heating.set(e,t,Math.round(m/d)*d).catch(()=>{})');
 change('!n.area&&(0,L.jsx)("p",{className:"np-hint warn"','L.jsx(CaptainV3.Twin.RoomLight,{client:e,room:n},"light"+n.id),!n.area&&(0,L.jsx)("p",{className:"np-hint warn"');
 change('let m=d.join(" ");m!==c.label.text', 'let twin=CaptainV3.Twin.paint(t,c,Uu);if(twin)d=[d[0],\'<span class="dt-live">\'+twin+"</span>",c.alert?"⚠":""];let m=d.join(" ");m!==c.label.text');
 change('return this.hass.callService(t,n,a,o).catch','return CaptainV3.Twin.route(this,t,n,a,o).then(([domain,service])=>this.hass.callService(domain,service,a,o)).catch');
@@ -46,7 +53,7 @@ change('entitiesOfArea(t){if(!t)return[];let n=[];for(let a in this.states){if(t
 change('q.download="fab3d-"','q.download="3d-captain-"');
 change('style|design|fab3d style','style|design|3d captain style');
 // Calendar and widgets of the tablet view. The tiles reuse the status chips (tv) and their settings.
-change('s_=(jy+', 's_=(jy+'+JSON.stringify(read('src/board.css')+read('src/household.css')+read('src/cameras.css')+read('src/editor.css')+read('src/house.css')+read('src/lighting.css')+read('src/floors.css')+read('src/weather.css')+read('src/settings.css'))+'+');
+change('s_=(jy+', 's_=(jy+'+JSON.stringify(read('src/board.css')+read('src/household.css')+read('src/cameras.css')+read('src/editor.css')+read('src/house.css')+read('src/lighting.css')+read('src/floors.css')+read('src/weather.css')+read('src/settings.css')+read('src/close.css'))+'+');
 change('heat:ccView,toggle:ccToggle,view:f,panel:h})','heat:ccView,toggle:ccToggle,view:f,panel:h,board:{client:e,settings:ge,display:o.captainDisplay,Chips:tv,press:ov,value:He,save:patch=>i(d=>({...d,settings:{...d.settings,...patch}}))}})');
 change('toggle:s,view:M,panel:p}){','toggle:s,view:M,panel:p,board}){');
 change('"Media","Gebäudezwilling"]','"Media","Gebäudezwilling","Kalender","Chips & Widgets","Favoriten","Kameras","Hausmodus"]');
@@ -246,10 +253,23 @@ change('this.renderer.setSize(t,n,!1),this.renderer.domElement.style.width=t+"px
 // After a change of the level the lamps are lit at once, not only with the next message from Home Assistant.
 change('this.quality=t,this._initRenderer(),this.rebuild())','this.quality=t,this._initRenderer(),this.rebuild(),this.client&&this.updateStates())');
 // Finish of the tablet views (Look.js): surfaces, contact shading, shadows and reflections depending on the level of the device.
-change('p=new de.Mesh(new de.BoxGeometry(Math.max(.001,n),Math.max(.001,a),Math.max(.001,o)),this.mat(r,c))','p=new de.Mesh(this.fine&&r!=="emissive"?CaptainLook.box(de,Math.max(.001,n),Math.max(.001,a),Math.max(.001,o)):new de.BoxGeometry(Math.max(.001,n),Math.max(.001,a),Math.max(.001,o)),this.mat(r,c))');
+change('p=new de.Mesh(new de.BoxGeometry(Math.max(.001,n),Math.max(.001,a),Math.max(.001,o)),this.mat(r,c))','p=new de.Mesh(this.fine&&r!=="emissive"?CaptainLook.block(de,Math.max(.001,n),Math.max(.001,a),Math.max(.001,o),r,this.detail):new de.BoxGeometry(Math.max(.001,n),Math.max(.001,a),Math.max(.001,o)),this.mat(r,c))');
+// Natural shapes: upholstery, foliage, basic furniture. The resting parts of one object are joined into few meshes.
+change('new de.CylinderGeometry(n,a,o,c.seg||16)','new de.CylinderGeometry(n,a,o,c.seg||(this.fine?22:16))');
+change('let r=new de.Mesh(new de.IcosahedronGeometry(n,l.detail??1),this.mat(s,l));','let r=this.fine&&s!=="emissive"?CaptainLook.ball(de,this,n,s,l):new de.Mesh(new de.IcosahedronGeometry(n,l.detail??1),this.mat(s,l));');
+change('edges(t,n){if(!this.reg&&','edges(t,n){if(this.fine&&!this.lines||!this.reg&&');
+change('switch(t.kind){case"sofa":case"armchair":{','switch(CaptainFurniture.natural(a,o,t,de,i,p)?"":t.kind){case"":break;case"sofa":case"armchair":{');
+change('let i=Bt[o.kind]||{},{group:s,parts:l}=m1(this._kitAt(n,a,o.x,o.y),o)','let i=Bt[o.kind]||{},{group:s,parts:l}=CaptainLook.whole(this,de,m1(this._kitAt(n,a,o.x,o.y),o))');
+// Walls: a light cut edge without drawn lines, skirting boards on the room side.
+change('n.wallCap&&Math.abs(he-E)<.01&&((!this._capMat||this._capMat.userData.color!==n.wallCap)&&(this._capMat=new T.MeshStandardMaterial({color:n.wallCap,roughness:.9}),this._capMat.userData.color=n.wallCap,','n.wallCap&&Math.abs(he-E)<.01&&((!this._capMat||this._capMat.userData.color!==CaptainLook.cut(this,n))&&(this._capMat=new T.MeshStandardMaterial({color:CaptainLook.cut(this,n),roughness:.9}),this._capMat.userData.color=CaptainLook.cut(this,n),');
+change('wt.add(Yn),','CaptainLook.skirting(this,T,d,wt,X,he-ne,ne,R,Y)||wt.add(Yn),');
+change('this.settings.tablet?1.12+.65*Math.max(0,Math.min(1,c/50))','this.settings.tablet?CaptainLook.daylight(this)*(1.12+.65*Math.max(0,Math.min(1,c/50)))');
+change('/mirror|solar|rug|tv|speaker|soundbar/','/mirror|solar|rug|tv|speaker|soundbar|plant|tree|bush|palm|monstera|cactus|lamp|stool|curtain|conifer/');
+change('e.globalAlpha=/chair|table|desk/.test(t.kind)?.15:.38,e.shadowColor="#221911",e.shadowBlur=u*.16','e.globalAlpha=/chair|table|desk/.test(t.kind)?.1:.26,e.shadowColor="#221911",e.shadowBlur=u*.22');
+change('"rgba(60,80,40,0.16)"','"rgba(60,80,40,0.05)"');
 change('return this.mats.push(o),a&&(this.cache[a]=o),o}edgeMat(t)','return o.userData.role=t==="emissive"?"":t,this.mats.push(o),a&&(this.cache[a]=o),o}edgeMat(t)');
 change('r={edgeMat:i,wallMat:s,extWallMat:l};return this.wallMatCache.set(n,r),r}','r={edgeMat:i,wallMat:s,extWallMat:l};return s.userData.role=l.userData.role="wall",this.wallMatCache.set(n,r),r}');
-change('this.kits.set(n,new vu(this.style,this.mats,this.styleB?(a,o)=>this._reg(a,t||null,o,!1):null)),','(this.kits.set(n,new vu(this.style,this.mats,this.styleB?(a,o)=>this._reg(a,t||null,o,!1):null)),this.kits.get(n).fine=!!this.settings?.tablet),');
+change('this.kits.set(n,new vu(this.style,this.mats,this.styleB?(a,o)=>this._reg(a,t||null,o,!1):null)),','(this.kits.set(n,new vu(this.style,this.mats,this.styleB?(a,o)=>this._reg(a,t||null,o,!1):null)),this.kits.get(n).fine=!!this.settings?.tablet,this.kits.get(n).lines=this.settings?.tablet==="plan",this.kits.get(n).detail=this.quality==="low"?0:1),');
 change('n.opacity=Math.min(t.opacity,this._glassA??.2),this.glassMats.set(t.uuid,n)','n.opacity=Math.min(t.opacity,this._glassA??.2),CaptainLook.copied(this,t,n),this.glassMats.set(t.uuid,n)');
 change('this.root.updateMatrixWorld(!0),this.addons.build(),this.dirty=!0}','this.root.updateMatrixWorld(!0),CaptainLook.apply(this,T),this.addons.build(),this.dirty=!0}');
 change('this.composer&&this.bloom&&this.bloom.strength>.04?this.composer.render(n):this.renderer.render(this.scene,this.camera),this._updateLabels()','CaptainLook.frame(this,T)&&(this.composer&&this.bloom&&this.bloom.strength>.04?this.composer.render(n):this.renderer.render(this.scene,this.camera)),this._updateLabels()');

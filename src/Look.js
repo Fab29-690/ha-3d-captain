@@ -1,6 +1,7 @@
 // Finish of the tablet views: surfaces, soft contact shading, rounded edges, and on capable devices shadows and reflections.
 // Everything is prepared once per scene. low = surfaces only, medium = plus sun shadow and light reflections,
 // high = plus shadows of lamps and floors that mirror the room. The dashboard cards keep their own designs.
+import {pad,foliage,join,measure} from './Forms.js';
 const textures=new Map();
 function noise(seed){return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)}
 /** Bright, tiling pictures: the colour of the object is multiplied with them. One tile is about one metre. */
@@ -34,6 +35,8 @@ function texture(T,kind){
  return textures.get(kind);
 }
 const surfaces={wood:'wood',light_wood:'wood',trunk:'wood',fabric:'fabric',fabric2:'fabric',rug:'fabric',wall:'wall'};
+// The plain tones of the first library are stronger than real wood and upholstery.
+const softer={a7794d:'#a08062',cfae84:'#cdb798','7f8b99':'#8c959e','9a6e5c':'#a08478',b9bdc3:'#c4c7ca'};
 const tile={wood:.9,fabric:.16,wall:1.4};
 const gloss={paint:[.24,.75],metal:[.28,.85],glass:[.06,.9],white:[.42,.3],black:[.16,.55],dark:[.4,.35],wood:[.5,.22],light_wood:[.5,.22],panel:[.2,.7],water:[.08,.9]};
 
@@ -70,18 +73,29 @@ export function box(T,w,h,d){
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  g.setIndex(index);g.userData.rounded=true;return g;
 }
-/** Metres instead of 0..1, so wood grain has the same size on a table and on a cupboard. Grain follows the long side. */
-function measure(g,size,turn){
- const uv=g.attributes.uv,p=g.attributes.position,n=g.attributes.normal;
- if(!uv||!p||!n)return;
- const long=size.indexOf(Math.max(...size));
- for(let i=0;i<p.count;i++){
-  const v=[p.getX(i),p.getY(i),p.getZ(i)],m=[Math.abs(n.getX(i)),Math.abs(n.getY(i)),Math.abs(n.getZ(i))];
-  const a=m.indexOf(Math.max(...m)),rest=[0,1,2].filter(k=>k!==a);
-  if(rest[1]===long||a===0&&long===0)rest.reverse();
-  uv.setXY(i,(v[rest[0]]+turn)/1,(v[rest[1]]+turn*.37)/1);
- }
- uv.needsUpdate=true;
+/** Fabric becomes upholstery, everything else a box with softened edges. */
+export const block=(T,w,h,d,role,fine)=>/^fabric/.test(role)&&Math.min(w,h,d)>.045?pad(T,w,h,d,{r:Math.min(.07,Math.min(w,h,d)*.45),puff:Math.min(w,h,d)*.08,fine}):box(T,w,h,d);
+/** Leaves instead of a green ball; other balls are rounder. */
+export function ball(T,kit,r,role,o){
+ if(role!=='leaf'||r<.03)return new T.Mesh(new T.IcosahedronGeometry(r,Math.max(o.detail??1,r>.12?3:2)),kit.mat(role,o));
+ const m=kit.mat('leaf',{color:o.color||'#5f8f4a',leafy:1});m.vertexColors=true;m.side=T.DoubleSide;
+ return new T.Mesh(foliage(T,r*1.04,{fine:kit.detail??1}),m);
+}
+const drawn=sc=>!!sc.settings?.tablet&&sc.settings.tablet!=='plan';
+/** The resting parts of an object in as few drawing steps as possible. */
+export const whole=(sc,T,built)=>sc.settings?.tablet&&!sc.styleB?join(T,built):built;
+export const cut=(sc,style)=>!drawn(sc)?style.wallCap:sc.settings.tablet==='night'?'#6e6055':'#c3b9ab';
+export const daylight=sc=>sc.settings.tablet==='day'&&sc.quality!=='low'?1.7:1;
+/** Skirting board on the room side of a wall. true = the wall needs no drawn edges. */
+export function skirting(sc,T,floor,wall,length,height,bottom,thick,out){
+ if(!drawn(sc))return false;
+ if(bottom>.02||height<.4||length<.06)return true;
+ let depth=thick+.024,z=0;
+ if(out){const w=wall.rotation.y,side=out[0]*Math.sin(w)+out[1]*Math.cos(w)>0?-1:1;depth=.013;z=side*(thick/2+.0055)}
+ const boards=floor.userData.boards||=(()=>{const g=new T.Group();floor.add(g);return g})();
+ const m=new T.Mesh(new T.BoxGeometry(length,.075,depth),sc.kit.mat('white'));m.receiveShadow=true;
+ m.position.set(wall.position.x+Math.sin(wall.rotation.y)*z,.0375,wall.position.z+Math.cos(wall.rotation.y)*z);m.rotation.y=wall.rotation.y;boards.add(m);
+ return true;
 }
 /** A small lit room as the source of soft reflections on metal, glass, lacquer and polished floors. */
 function surroundings(sc,T){
@@ -130,6 +144,21 @@ function dress(sc,m,{shade=true,shine=0}={}){
  };
  m.customProgramCacheKey=()=>'captain'+(shade?1:0)+(shine?1:0);
 }
+/** Lawn, paving and beds change slowly from place to place, so their picture does not repeat visibly. */
+const patchy=`
+{vec2 q=vCaptain.xz*.55;vec2 c=floor(q),f=q-c;f=f*f*(3.-2.*f);
+vec4 h=fract(sin(vec4(dot(c,vec2(12.99,78.23)),dot(c+vec2(1,0),vec2(12.99,78.23)),dot(c+vec2(0,1),vec2(12.99,78.23)),dot(c+vec2(1,1),vec2(12.99,78.23))))*4375.85);
+float n=mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);diffuseColor.rgb*=.86+.26*n;}
+`;
+function ground(m,green){
+ if(m.userData.dressed)return;m.userData.dressed=true;
+ if(green){const v={};m.color.getHSL(v);m.color.setHSL(v.h-.012,v.s*.62,v.l*.9)}
+ m.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 vCaptain;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvCaptain=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader='varying vec3 vCaptain;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+patchy);
+ };
+ m.customProgramCacheKey=()=>'captain-ground';
+}
 /** A wall that turns to glass is a copy of its material and keeps the same finish. */
 export function copied(sc,from,to){if(from.userData.dressed){to.userData={...to.userData,dressed:false};dress(sc,to)}}
 const shiny=kind=>/^tiles|marble|stone|terrazzo|granite/.test(kind||'')?.55:/concrete|screed|resin/.test(kind||'')?.34:/carpet|rug|grass|gravel/.test(kind||'')?0:.24;
@@ -143,8 +172,11 @@ export function apply(sc,T){
  if(old?.target){if(q==='high'&&!plan&&old.renderer===sc.renderer)look.target=old.target;else old.target.dispose()}
  look.renderer=sc.renderer;
  if(mode==='night'&&sc.bloom){sc.bloom.strength=.3;sc.bloom.radius=.45;sc.bloom.threshold=1.1}
+ for(const g of sc.floorGroups.values())g.traverse(o=>{if(o.userData.boards){join(T,{group:o.userData.boards,parts:{}});o.userData.boards=null}});
+ if(mode==='day'&&q!=='low'){sc.hemi.intensity=.86;sc.amb.intensity=.18;sc.renderer.toneMappingExposure=1.17}
  const env=q==='low'?null:surroundings(sc,T);look.env=env;
  const floors=new Map([...sc.rooms.values()].map(r=>[r.mesh,r.room]));
+ for(const g of sc.gardenGroups)g.traverse(o=>{const m=o.material;if(o.isMesh&&!o.isInstancedMesh&&m?.isMeshStandardMaterial&&m.map&&m.bumpMap&&!m.userData.role){const v={};m.color.getHSL(v);ground(m,v.h>.18&&v.h<.45&&v.s>.2)}});
  let turn=0;
  sc.root.traverse(o=>{
   if(!o.isMesh||!o.material)return;
@@ -166,6 +198,7 @@ export function apply(sc,T){
   for(const m of list){
    if(m.userData.finished||!m.isMeshStandardMaterial)continue;m.userData.finished=true;
    const r=m.userData.role;if(!r)continue;
+   const calm=softer[m.color.getHexString()];if(calm)m.color.set(calm);
    const face=surfaces[r];
    if(face&&!m.map){
     const base=texture(T,face);

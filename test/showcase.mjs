@@ -127,7 +127,7 @@ function home({data,connect,lang,icons,sample}){
 export async function open(lang,{width=1280,height=800,scale=1,quality='high'}={}){
  const browser=await chromium.launch({args:['--no-sandbox','--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']});
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:scale,locale:lang==='de'?'de-DE':'en-GB'});
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(30000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(+process.env.WAIT||30000);
  await page.route('**/*',r=>{
   const url=new URL(r.request().url()),name=url.pathname;
   if(url.host!=='test.local')return r.abort();

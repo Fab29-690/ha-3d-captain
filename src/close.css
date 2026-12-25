@@ -1,0 +1,42 @@
+/* The way out is always at the very top right of a menu and stays there while the content scrolls. */
+.np-app.tc .np-panel:not(.fx-extsettings *){padding:0 16px 16px}
+.np-app:is(.tc,.te) .np-panel:not(.fx-extsettings *)>header{position:sticky;top:0;z-index:6;align-items:center;margin:0 -16px 8px;padding:10px 10px 8px 16px;background:var(--paper);border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.np-app.tc .np-panel.cv-panel{padding-bottom:0}
+.np-app.tc .np-panel.cv-panel>header{background:var(--cv-base)}
+.np-app.tc .np-panel>header>div:first-child{min-width:0}
+.np-app.tc .np-panel>header h2{margin:0;overflow-wrap:anywhere}
+.np-app.tc .np-panel>header :is(.np-x,.fx-round){flex:none;width:44px;height:44px;min-width:44px;min-height:44px;margin:0}
+.np-app.tc .np-panel>header .fx-hbtns{display:flex;gap:6px;flex:none}
+.np-app.tc .cv-panel>header .np-x{flex:none}
+.np-app.tc .tc-sheet{padding-top:0}
+.np-app.tc .tc-sheet>div:first-child{top:0;margin:0 -14px 4px -24px;padding:10px 0 8px 24px;z-index:6;background:var(--paper)}
+.np-app.tc .tc-sheet>div:first-child button{min-width:44px;min-height:44px;margin:0}
+.np-app .cc-dialog[open]{padding-top:0;max-height:88dvh;overflow:auto}
+.np-app .cc-dialog>div:first-child{position:sticky;top:0;z-index:6;margin:0 -12px 8px -22px;padding:10px 0 8px 22px;background:inherit}
+.np-app .cc-dialog>div:first-child button{flex:none;min-width:44px;min-height:44px;margin:0;justify-content:center}
+.np-app.tc .np-modal-box{padding-top:0}
+.np-app.tc .np-modal-box>header{position:sticky;top:0;z-index:6;margin:0 -14px 8px;padding:10px 10px 8px 14px;background:var(--paper,var(--panel))}
+.np-app.te .np-modal-box>header{margin-right:-8px;padding-top:10px}
+.np-app .np-modal-box>header .np-x{flex:none;width:44px;height:44px;min-width:44px;min-height:44px}
+.np-app .fx-heatpop{padding-top:0}
+.np-app .fx-heatpop-h{position:sticky;top:0;z-index:2;background:inherit;padding:8px 0 6px;margin-right:-4px}
+.np-app .fx-heatpop-h .np-x{flex:none;width:40px;height:40px}
+@container (min-width:781px) or (max-height:500px){
+ /* The room menu opens as high as every other menu, not below the head. */
+ .np-app.tc .np-panel:not(.fx-extsettings *,.fx-estyle *){top:3%;right:2%;bottom:3%;z-index:40}
+ .np-app.tc.fx-dock-left .np-panel:not(.fx-extsettings *,.fx-estyle *){right:auto;left:2%}
+}
+@container (max-width:780px){
+ .np-app.tc .tc-sheet.tc-sheet{padding-top:0}
+ .np-app.tc .tc-sheet.tc-sheet>div:first-child{top:0;margin:0 -4px 4px -14px;padding-left:14px}
+}
+/* Connected plugins: same look as the other menus, and the differences in readable lines. */
+.np-app.tc .cc-dialog{--paper:#fffefa;--text:var(--ink);--line:var(--rim);--dim:var(--muted);--ok:#1d7a55;color-scheme:light;background:var(--paper);color:var(--ink);border:1px solid var(--rim);border-radius:22px;width:min(420px,calc(100% - 20px));box-shadow:0 20px 60px #0005;padding:0 22px 20px}
+.np-app.tc-night .cc-dialog{--paper:#272629;--ok:#65dfb3;color-scheme:dark}
+.np-app.tc .cc-dialog button{background:color-mix(in srgb,var(--brand) 9%,var(--paper));color:var(--ink);border:1px solid var(--rim)}
+.np-app.tc .cc-dialog>div:first-child button{border-color:transparent;border-radius:50%;font-size:20px}
+.np-app .cc-dialog .cc3-differences div{display:block;border:0;padding:0}
+.np-app .cc-dialog .cc3-differences button{margin:8px 0;white-space:normal}
+/* A long title must not push the way out down. */
+.np-app.tc .np-panel>header .np-x,.np-app.tc .np-panel>header .fx-hbtns,.np-app.tc .tc-sheet>div:first-child>button,.np-app .cc-dialog>div:first-child>button,.np-app .np-modal-box>header .np-x{align-self:flex-start}
+.np-app.tc .np-panel>header>div:first-child:not(.fx-hbtns){align-self:center}
