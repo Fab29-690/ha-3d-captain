@@ -2,6 +2,20 @@
 
 Ab 1.38.1 auf Englisch und Deutsch. From 1.38.1 on in English and German.
 
+## 1.39.1 · Closer to a real home
+
+- Shutter buttons work again when Shutter Captain is installed. Before, 3D Captain held back every shutter command. All users may operate shutters, not only administrators.
+- An alarm or a lock in Shutter Captain still holds the shutter. In front of an open window or door, and with frost lock, a second tap is needed. Stop always works.
+- When a command is held back, a short note says why.
+- The heating buttons in the building twin go through Heating Captain as well.
+
+- Rollladen-Knöpfe funktionieren wieder, wenn Shutter Captain installiert ist. Bisher hielt 3D Captain jeden Rollladen-Befehl zurück. Alle Benutzer dürfen Rollläden bedienen, nicht nur Administratoren.
+- Ein Alarm oder eine Sperre in Shutter Captain hält den Rollladen weiterhin. Vor einem offenen Fenster, einer offenen Tür und bei Frostsperre ist ein zweites Tippen nötig. Stopp geht immer.
+- Wird ein Befehl zurückgehalten, sagt ein kurzer Hinweis warum.
+- Auch die Heizungsknöpfe im Gebäudezwilling laufen über Heating Captain.
+
+Captain Connect: no new or changed fields. Keine neuen oder geänderten Felder.
+
 ## 1.39.0 · Closer to a real home
 
 - Furniture and objects in Wohnatelier and Abendmodus have natural shapes: upholstery with cushions, beds with pillows and blankets, kitchens with sink and hob, shelves with books, plants and trees with leaves, folded curtains and much more. Colours, sizes and assigned devices stay as they are.

@@ -72,8 +72,8 @@ if(process.env.BOARD){await (await import('./board.mjs')).check(p,panel);console
 if(process.env.TWIN){await (await import('./twin-ui.mjs')).testTwin(p,panel); console.log(errs);await b.close();process.exit(errs.length?1:0)}
 if(process.env.MUSIC){await (await import('./music.mjs')).check(p,panel); console.log(errs);await b.close();process.exit(errs.length?1:0)}
 if(process.env.VISIBILITY){await (await import('./visibility.mjs')).check(p,panel); console.log(errs);await b.close();process.exit(errs.length?1:0)}
-if(['1.23.4','1.24.0','1.24.1','1.25.0','1.27.0','1.28.0','1.28.1','1.29.0','1.30.0','1.31.0','1.32.0','1.32.1','1.33.0','1.34.0','1.35.0','1.36.0','1.37.0','1.37.1','1.38.0','1.38.2','1.38.3','1.38.4','1.39.0'].includes(version)&&process.env.PHONE){await (await import('./phone.mjs')).check(p,panel); console.log(errs);await b.close();process.exit(errs.length?1:0)}
-if(version==='1.23.3'||['1.23.4','1.24.0','1.24.1','1.25.0','1.27.0','1.28.0','1.28.1','1.29.0','1.30.0','1.31.0','1.32.0','1.32.1','1.33.0','1.34.0','1.35.0','1.36.0','1.37.0','1.37.1','1.38.0','1.38.2','1.38.3','1.38.4','1.39.0'].includes(version)){
+if(['1.23.4','1.24.0','1.24.1','1.25.0','1.27.0','1.28.0','1.28.1','1.29.0','1.30.0','1.31.0','1.32.0','1.32.1','1.33.0','1.34.0','1.35.0','1.36.0','1.37.0','1.37.1','1.38.0','1.38.2','1.38.3','1.38.4','1.39.0','1.39.1'].includes(version)&&process.env.PHONE){await (await import('./phone.mjs')).check(p,panel); console.log(errs);await b.close();process.exit(errs.length?1:0)}
+if(version==='1.23.3'||['1.23.4','1.24.0','1.24.1','1.25.0','1.27.0','1.28.0','1.28.1','1.29.0','1.30.0','1.31.0','1.32.0','1.32.1','1.33.0','1.34.0','1.35.0','1.36.0','1.37.0','1.37.1','1.38.0','1.38.2','1.38.3','1.38.4','1.39.0','1.39.1'].includes(version)){
  const setCovers=async values=>p.evaluate(values=>{
   window.__store.doc.plans[0].openings.filter(o=>o.cover).forEach(({cover},i)=>{
    const pos=values[i%values.length];
@@ -114,7 +114,7 @@ if(version!=='1.23.1'){
  if(await panel.locator('.tc-history article').count()!==14)throw Error('History pagination');
 }
 await p.keyboard.press('Escape');
-for(const [name,value] of [['Licht','1 an'],['Klima',['1.23.4','1.24.0','1.24.1','1.25.0','1.27.0','1.28.0','1.28.1','1.29.0','1.30.0','1.31.0','1.32.0','1.32.1','1.33.0','1.34.0','1.35.0','1.36.0','1.37.0','1.37.1','1.38.0','1.38.2','1.38.3','1.38.4','1.39.0'].includes(version)?'Soll 22°':'Ziel 22°'],['Rollläden','60 % offen']]){
+for(const [name,value] of [['Licht','1 an'],['Klima',['1.23.4','1.24.0','1.24.1','1.25.0','1.27.0','1.28.0','1.28.1','1.29.0','1.30.0','1.31.0','1.32.0','1.32.1','1.33.0','1.34.0','1.35.0','1.36.0','1.37.0','1.37.1','1.38.0','1.38.2','1.38.3','1.38.4','1.39.0','1.39.1'].includes(version)?'Soll 22°':'Ziel 22°'],['Rollläden','60 % offen']]){
  await panel.getByRole('button',{name,exact:true}).click();
  await panel.locator('.tc-device',{hasText:value}).waitFor();
  if(name==='Klima')await shot('klima');

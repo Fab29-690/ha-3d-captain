@@ -40,3 +40,6 @@
 /* A long title must not push the way out down. */
 .np-app.tc .np-panel>header .np-x,.np-app.tc .np-panel>header .fx-hbtns,.np-app.tc .tc-sheet>div:first-child>button,.np-app .cc-dialog>div:first-child>button,.np-app .np-modal-box>header .np-x{align-self:flex-start}
 .np-app.tc .np-panel>header>div:first-child:not(.fx-hbtns){align-self:center}
+
+/* Why a command was held back, readable above every menu. */
+.np-app.np-app .np-toast.cc-note{z-index:60;width:max-content;max-width:min(520px,calc(100vw - 30px));background:#1f2d44!important;color:#fff!important;font-weight:600;border:2px solid #f0a53a!important;backdrop-filter:none!important}

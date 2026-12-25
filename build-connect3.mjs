@@ -37,7 +37,8 @@ change('function Ku({client:e,eid:t}){','function Ku(q){return L.jsx(CaptainV3.H
 change('f=m=>l("climate","set_temperature",{temperature:Math.round(m/d)*d})','f=m=>CaptainV3.Heating.set(e,t,Math.round(m/d)*d).catch(()=>{})');
 change('!n.area&&(0,L.jsx)("p",{className:"np-hint warn"','L.jsx(CaptainV3.Twin.RoomLight,{client:e,room:n},"light"+n.id),!n.area&&(0,L.jsx)("p",{className:"np-hint warn"');
 change('let m=d.join(" ");m!==c.label.text', 'let twin=CaptainV3.Twin.paint(t,c,Uu);if(twin)d=[d[0],\'<span class="dt-live">\'+twin+"</span>",c.alert?"⚠":""];let m=d.join(" ");m!==c.label.text');
-change('return this.hass.callService(t,n,a,o).catch','return CaptainV3.Twin.route(this,t,n,a,o).then(([domain,service])=>this.hass.callService(domain,service,a,o)).catch');
+change('!e.connected&&!e.demo&&(0,$.jsx)("div",{className:"np-offline"','$.jsx(CaptainV3.Shutters.Note,{client:e},"note"),!e.connected&&!e.demo&&(0,$.jsx)("div",{className:"np-offline"');
+change('return this.hass.callService(t,n,a,o).catch','return CaptainV3.Twin.route(this,t,n,a,o).then(([domain,service,to,note])=>(note&&CaptainV3.Shutters.say(this,note),this.hass.callService(domain,service,a,to||o)),i=>{throw CaptainV3.Shutters.say(this,i.message),i}).catch');
 change('let d=a[c.cover],f=this.settings.tablet?CaptainWindows.read(r,d):','let d=CaptainV3.Render.readBlind(T,this,r,a[c.cover]),f=this.settings.tablet?CaptainWindows.read(r,d):');
 change('CaptainWindows.move(t,a,t.blind.visible)','CaptainWindows.move(t,a,t.blind.visible),CaptainV3.Render.blades(t)');
 change('o.blind&&o.blindTarget!=null','i=CaptainV3.Render.animate(o,t)||i,o.blind&&o.blindTarget!=null');

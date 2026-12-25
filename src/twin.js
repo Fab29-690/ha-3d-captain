@@ -1,4 +1,5 @@
 import {layer} from './lighting.js';
+import {drive} from './shutters.js';
 import {deriveWalls,pointInPoly,polyArea} from './model.js';
 export const types=['point','ceiling','spot','strip','wall','floor','indirect','area'];
 export const lightFields=['lumens','beam','minKelvin','maxKelvin','watts','azimuth','inclination'];
@@ -112,6 +113,11 @@ export async function route(c,domain,service,data,target){
   throw error;
  }
  if(status?.[partner]==='missing'&&affected.every(id=>status[safety[id.split('.')[0]]]==='missing'))return [domain,service];
+ // Shutter Captain moves covers through Home Assistant itself, and so do we, for everybody and with its alarms and locks in mind.
+ if(domain==='cover'&&status?.shutter_captain==='loaded'&&!(c.hass?.services||c.captainServices)?.shutter_captain?.[service]){
+  const own=drive(c,service,data,target);
+  if(own)return own;
+ }
  const reject=()=>{throw Error('Captain · Geschützte Steuerung nicht verfügbar / Protected control unavailable')};
  if(status?.[partner]!=='loaded'||ids.length!==1||domain==='homeassistant'||!ids[0]?.startsWith(domain+'.')||
     !c.states[ids[0]]||['unknown','unavailable'].includes(c.states[ids[0]].state)||

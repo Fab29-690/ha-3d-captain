@@ -4,6 +4,7 @@ import {nearestWall} from './model.js';
 export {route,paint} from './twin.js';
 import {sensor} from './Mobile.jsx';
 import {clean} from './lighting.js';
+import * as Heating from './Heating.jsx';
 export {RoomLight,HomeLight} from './Lighting.jsx';
 const lang=c=>c.language?.startsWith('en')?1:0;
 const fields={lumens:'lm',beam:'°',minKelvin:'K',maxKelvin:'K',watts:'W',azimuth:'°',inclination:'°'};
@@ -131,6 +132,7 @@ export function Facts({client:c,room,plan}){
   try{await c.callService(id.split('.')[0],service,args,{entity_id:id});note(en?'Request sent':'Anfrage gesendet')}
   catch{note(en?'Blocked or unavailable':'Gesperrt oder nicht verfügbar')}
  }
+ const heat=(id,value)=>Heating.set(c,id,value).then(()=>note(en?'Request sent':'Anfrage gesendet'),()=>note(en?'Blocked or unavailable':'Gesperrt oder nicht verfügbar'));
  return <details className="dt"><summary>{en?'Building twin':'Gebäudezwilling'} · {fmt(r?.surface)} m² · {fmt(r?.volume)} m³</summary>
   <p>{en?'Actual':'Ist'} {d.temperature??(actual?actual.state+(actual.attributes.unit_of_measurement||''):'–')} · {en?'Target':'Soll'} {d.target??'–'} · {d.humidity||'–'} · {d.energy||'–'}</p>
   {data.partner.map((x,i)=><small key={i}>{x.key} · {String(x.value)} {x.unit} · {x.kind==='requested'?(en?'Requested':'Angefordert'):x.kind}{x.entity?' · '+c.name(x.entity):''}</small>)}
@@ -145,7 +147,7 @@ export function Facts({client:c,room,plan}){
     {available&&domain==='climate'&&<><small>{a.hvac_action} · {a.preset_mode||'–'} · {a.temperature??'–'}°</small>
      {Number.isFinite(a.temperature)&&Number.isFinite(a.min_temp)&&Number.isFinite(a.max_temp)&&[ -1,1 ].map(sign=>{
       const next=Number((a.temperature+sign*(a.target_temp_step||1)).toFixed(2));
-      return <button key={sign} disabled={next<a.min_temp||next>a.max_temp} onClick={()=>send(id,'set_temperature',{temperature:next})}>{sign<0?'−':'+'}</button>
+      return <button key={sign} disabled={next<a.min_temp||next>a.max_temp} onClick={()=>heat(id,next)}>{sign<0?'−':'+'}</button>
      })}</>}
    </article>
   })}

@@ -47,6 +47,7 @@ export async function check(p,panel){
  if(process.env.BOARD==='chips')return (await import('./chips.mjs')).chips(p,panel);
  if(process.env.BOARD==='shapes')return (await import('./shapes.mjs')).shapes(p,panel);
  if(process.env.BOARD==='roommenu')return (await import('./roommenu.mjs')).roommenu(p,panel);
+ if(process.env.BOARD==='shutters')return (await import('./shutters.mjs')).shutters(p,panel);
  if(process.env.BOARD==='household')return (await import('./household.mjs')).household(p,panel);
  if(process.env.BOARD==='planmenu')return (await import('./planmenu.mjs')).planmenu(p,panel);
  if(process.env.BOARD==='dates')return (await import('./dates.mjs')).dates(p,panel);

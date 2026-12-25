@@ -4,7 +4,8 @@ import {open} from './showcase.mjs';
 const part=process.argv[2];
 const app=await open('en',{quality:'high'}),{page,panel,sheet}=app;page.setDefaultTimeout(12000);
 const found=new Map();
-const german=/[äöüßÄÖÜ]|\b(und|oder|der|die|das|den|dem|ein|eine|einen|kein|keine|nicht|mit|für|von|aus|auf|bei|zum|zur|ist|sind|wird|noch|nur|alle|heute|morgen|an|zu|offen|Raum|Etage|Haus|Wohnung|Licht|Farbe|Breite|Tiefe|Ansicht|Karte|Hinweis|Dauer|Einrichtung|Darstellung|Automatik|Wand|Fenster|Boden|Verlauf|Aus|Vorlage|Abend|Wohnatelier|Abendmodus|Raumplan|Mittwoch|Dezember|Vollbild|Suche|Zeit|Name des|Werkzeug|Garten|Dach|Bauen|Eigene|Eigener|Startansicht|Rollladen\w*|Klima|Verbundene|Geladen|Soll|Ist)\b/;
+// "an edge" and "an update" are English, "an" before a consonant is German.
+const german=/[äöüßÄÖÜ]|\b(und|oder|der|die|das|den|dem|ein|eine|einen|kein|keine|nicht|mit|für|von|aus|auf|bei|zum|zur|ist|sind|wird|noch|nur|alle|heute|morgen|an(?! [aeiou])|zu|offen|Raum|Etage|Haus|Wohnung|Licht|Farbe|Breite|Tiefe|Ansicht|Karte|Hinweis|Dauer|Einrichtung|Darstellung|Automatik|Wand|Fenster|Boden|Verlauf|Aus|Vorlage|Abend|Wohnatelier|Abendmodus|Raumplan|Mittwoch|Dezember|Vollbild|Suche|Zeit|Name des|Werkzeug|Garten|Dach|Bauen|Eigene|Eigener|Startansicht|Rollladen\w*|Klima|Verbundene|Geladen|Soll|Ist)\b/;
 const look=async where=>{await page.waitForTimeout(350);
  for(const t of await panel.evaluate(el=>{const out=[],walk=n=>{if(n.nodeType===3){const v=n.nodeValue.trim();if(v&&n.parentElement.tagName!=='STYLE')out.push(v)}else{if(n.nodeType===1&&n.tagName!=='STYLE')for(const a of ['title','placeholder','aria-label'])if(n.getAttribute(a))out.push(n.getAttribute(a));for(const c of n.childNodes)walk(c)}};walk(el.shadowRoot);return out}))if(german.test(t)&&!found.has(t))found.set(t,where)};
 const tried=async(name,fn)=>{try{await fn()}catch(e){console.log('SKIPPED',name,e.message.split('\n')[0]);process.exitCode=1;await page.keyboard.press('Escape').catch(()=>{})}};
@@ -19,7 +20,7 @@ for(let i=1;i<rows;i++)await tried('menu '+i,async()=>{
  if(/Vollbild|full screen|Editor|Rolll|Shutter pos|Settings/i.test(name))return app.close();
  await b.click();await look(name);
  for(const s of await panel.locator('summary:visible').all())await s.click().catch(()=>{});await look(name);await app.close();await app.close()})}
-if(!part||part==='room')await tried('room',async()=>{await app.view('plan');await panel.locator('.tc-rooms button').first().click();await look('room');for(const s of await panel.locator('.fx-room summary').all())await s.click().catch(()=>{});await look('room');await app.close()});
+if(!part||part==='room')await tried('room',async()=>{await app.view('plan');await panel.locator('.tc-rooms button').first().click();await look('room');for(const s of await panel.locator('.fx-room summary').all())await s.click().catch(()=>{});await look('room');await panel.locator('.fx-room>header').getByRole('button',{name:'Close',exact:true}).click();await panel.locator('.fx-room').waitFor({state:'detached'})});
 if(!part||part==='settings')await tried('settings',async()=>{await app.menu();await sheet.locator('button').last().click();await look('settings');const pages=panel.locator('.np-settings [data-page]');for(let i=0;i<await pages.count();i++){await pages.nth(i).click();await look('settings '+i);if(!await pages.count())break}});
 await app.browser.close();
 if(!part||part==='editor'){const ed=await open('en',{quality:'high'});ed.page.setDefaultTimeout(12000);
