@@ -32,6 +32,7 @@ module("homeassistant.core",callback=identity)
 module("homeassistant.helpers")
 module("homeassistant.helpers.storage",Store=Memory)
 module("homeassistant.helpers.event",async_track_state_change_event=cancel,async_track_time_interval=cancel)
+module("homeassistant.util",dt=Obj())
 module("homeassistant.helpers.issue_registry",async_create_issue=lambda *a,**k:None,async_delete_issue=lambda *a:None,IssueSeverity=Obj(WARNING="warning"))
 sys.modules["homeassistant.helpers"].issue_registry=sys.modules["homeassistant.helpers.issue_registry"]
 module("fab3d",__path__=[str(root.resolve())])

@@ -94,7 +94,7 @@ class HouseModeSelect(SelectEntity):
     def extra_state_attributes(self) -> dict:
         """The type lets an automation treat every added mode like the one it is based on."""
         mode = self.house.find(self.house.active)
-        return {"mode_type": mode["base"] if mode else None}
+        return {"mode_type": mode["base"] if mode else None, "return_time": self.house.until}
 
     async def async_select_option(self, option: str) -> None:
         await self.house.select(next(m["id"] for m in self.house.modes() if self._option(m) == option))

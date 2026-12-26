@@ -133,6 +133,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         data.coordinator.paused = adapter.exchange.paused
         entry.async_on_unload(adapter.stop)
     entry.runtime_data = data
+    data.house.start()
+    entry.async_on_unload(data.house.close)
     return True
 
 

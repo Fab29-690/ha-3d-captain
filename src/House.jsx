@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {MODES} from '../custom_components/fab3d/frontend/captain-deviations.js';
+import {MODES,leaves,returnDay,returnNotes,returnTime} from '../custom_components/fab3d/frontend/captain-deviations.js';
 const words={
  de:{title:'Hausmodus',choose:'Noch nicht gewählt',pick:'Hausmodus wählen',intro:'Gilt für das ganze Haus. 3D Captain gibt ihn an die anderen Captains weiter. Jeder stellt sich nur um, wenn du das dort eingeschaltet hast. Wurde dort etwas von Hand geändert, wirst du hier erst gefragt.',like:'wie',captains:'Andere Captains',
   names:{heating_captain:'Heizung',light_captain:'Licht',shutter_captain:'Rollläden'},plural:{shutter_captain:true},
@@ -8,7 +8,8 @@ const words={
   sharing:'Mit den anderen Captains abgleichen',sharingHint:'Gibt den Hausmodus an Heating, Light und Shutter Captain weiter. Dort legst du fest, was jeder Modus auslöst.',offUser:'Der Abgleich mit den anderen Captains ist ausgeschaltet. Ein Administrator kann ihn einschalten.',alone:'Keine weiteren Captains installiert.',first:'Wähle zuerst einen Modus.',
   edit:'Bearbeiten',done:'Fertig',shown:'Angezeigte Modi',own:'Eigene Modi',add:'＋ Eigener Modus',name:'Name',base:'Verhält sich',icon:'Symbol',save:'Speichern',cancel:'Abbrechen',remove:'Entfernen',activeHint:'aktiv',
   baseHint:'Der Grundtyp sagt den anderen Captains, was dein Modus bedeutet.',failed:'Nicht erreichbar',retry:'Erneut versuchen',loading:'Wird geladen …',
-  errors:{name:'Gib einen Namen mit höchstens 40 Zeichen ein.',double:'Diesen Namen gibt es schon.',active:'Der aktive Modus muss sichtbar bleiben. Wähle vorher einen anderen.',many:'Mehr als 30 eigene Modi sind nicht möglich.',missing:'Das hat sich inzwischen geändert. Bitte noch einmal versuchen.'},fail:'Das hat nicht geklappt. Bitte noch einmal versuchen.'},
+  errors:{name:'Gib einen Namen mit höchstens 40 Zeichen ein.',double:'Diesen Namen gibt es schon.',active:'Der aktive Modus muss sichtbar bleiben. Wähle vorher einen anderen.',many:'Mehr als 30 eigene Modi sind nicht möglich.',missing:'Das hat sich inzwischen geändert. Bitte noch einmal versuchen.',until:'Die Rückkehr muss in der Zukunft liegen, höchstens ein Jahr voraus.'},
+  back:'Rückkehr',ask:'Wann kommst du zurück?',day:'Tag der Rückkehr',time:'Uhrzeit der Rückkehr',clear:'Entfernen',fail:'Das hat nicht geklappt. Bitte noch einmal versuchen.'},
  en:{title:'House mode',choose:'Not chosen yet',pick:'Choose house mode',intro:'Applies to the whole house. 3D Captain passes it on to the other Captains. Each one only changes if you switched that on there. If something was changed there by hand, you are asked here first.',like:'like',captains:'Other Captains',
   names:{heating_captain:'Heating',light_captain:'Light',shutter_captain:'Shutters'},
   fits:'fits',follows:'follows the house mode',still:'does not follow by itself',kept:'stays like this',differs:(house,name,mode)=>`The house is set to ${house}, ${name} to ${mode}.`,take:'Adopt',takes:(name,house)=>`Change ${name} to ${house}`,changing:'is changing …',leave:'Leave it',again:'Report again',open:'Open',confirmed:'Confirmed in the plugin itself.',
@@ -16,7 +17,8 @@ const words={
   sharing:'Compare with the other Captains',sharingHint:'Passes the house mode on to Heating, Light and Shutter Captain. There you choose what each mode does.',offUser:'Comparing with the other Captains is switched off. An administrator can switch it on.',alone:'No other Captains installed.',first:'Choose a mode first.',
   edit:'Edit',done:'Done',shown:'Visible modes',own:'Own modes',add:'＋ Own mode',name:'Name',base:'Behaves',icon:'Icon',save:'Save',cancel:'Cancel',remove:'Remove',activeHint:'active',
   baseHint:'The type tells the other Captains what your mode means.',failed:'Not available',retry:'Try again',loading:'Loading …',
-  errors:{name:'Enter a name with at most 40 characters.',double:'This name already exists.',active:'The active mode has to stay visible. Choose another one first.',many:'More than 30 own modes are not possible.',missing:'This has changed in the meantime. Please try again.'},fail:'That did not work. Please try again.'}
+  errors:{name:'Enter a name with at most 40 characters.',double:'This name already exists.',active:'The active mode has to stay visible. Choose another one first.',many:'More than 30 own modes are not possible.',missing:'This has changed in the meantime. Please try again.',until:'The return has to be in the future, at most one year ahead.'},
+  back:'Return',ask:'When will you be back?',day:'Day of the return',time:'Time of the return',clear:'Remove',fail:'That did not work. Please try again.'}
 };
 const icons=['home-outline','party-popper','broom','sleep','movie-open','baby-face-outline','school-outline','grill','snowflake','medical-bag','dog-side','wrench-outline'].map(n=>'mdi:'+n);
 const panels={heating_captain:'/heating-captain',light_captain:'/light-captain',shutter_captain:'/shutter-captain'};
@@ -24,6 +26,8 @@ const german=c=>!c.language||c.language.startsWith('de');
 const text=c=>german(c)?words.de:words.en;
 const named=(c,mode,name)=>name||(Object.hasOwn(MODES,mode)?MODES[mode][german(c)?0:1]:mode);
 const chosen=data=>data?.modes?.find(m=>m.id===data.active);
+/** The chosen mode, short, with the day of the return. */
+const short=(c,data,mode)=>named(c,mode.id,mode.name)+(data.back?' · '+returnDay(data.back,german(c)?0:1):'');
 
 /** One answer per client. The chip, the menu and the open panel share it. */
 const stores=new WeakMap();
@@ -38,7 +42,7 @@ function store(client){
     // A slow older answer must not replace a newer one.
     if(turn===this.turn)this.put({data,failed:false});
    }catch(e){
-    if(turn===this.turn&&message.type==='fab3d/house'&&!message.select&&!message.accept&&!message.adopt)this.put({failed:true});
+    if(turn===this.turn&&message.type==='fab3d/house'&&!message.select&&!message.accept&&!message.adopt&&!('until' in message))this.put({failed:true});
     throw e;
    }
   }});
@@ -48,7 +52,7 @@ function store(client){
 function useHouse(client,open,watch){
  const s=store(client),[,render]=useState(0);
  // Another screen, an automation or a voice command changes the entity.
- const entity=s.data?.entity_id&&client.states[s.data.entity_id],seen=entity?entity.state+'|'+entity.attributes.options?.join():'';
+ const entity=s.data?.entity_id&&client.states[s.data.entity_id],seen=entity?[entity.state,entity.attributes.return_time,entity.attributes.options?.join()].join('|'):'';
  useEffect(()=>{s.listeners.add(render);return ()=>{s.listeners.delete(render)}},[s]);
  useEffect(()=>{s.ask().catch(()=>{})},[s,seen,open]);
  // A plugin that is changing right now answers within seconds.
@@ -62,14 +66,24 @@ export function HouseChip({client,open}){
  const {data}=useHouse(client,false,true),mode=chosen(data),l=text(client),count=differing(data);
  if(!data)return null;
  const others=(data.partners||[]).filter(p=>p.mode),says=others.map(p=>l.names[p.plugin_id]+': '+named(client,p.mode,p.name)).join(' · ');
- return <button className="fx-schip val hm-chip" onClick={open} aria-haspopup="dialog" title={says||l.title} aria-label={l.title+': '+(mode?named(client,mode.id,mode.name):l.choose)+(says?' · '+says:'')+(count?' · '+l.captains+': '+count:'')}>
-  <ha-icon icon={mode?.icon||'mdi:home-outline'}/><b>{mode?named(client,mode.id,mode.name):l.pick}</b>
+ return <button className="fx-schip val hm-chip" onClick={open} aria-haspopup="dialog" title={says||l.title} aria-label={l.title+': '+(mode?named(client,mode.id,mode.name)+(data.back?', '+l.back+' '+returnTime(data.back,german(client)?0:1):''):l.choose)+(says?' · '+says:'')+(count?' · '+l.captains+': '+count:'')}>
+  <ha-icon icon={mode?.icon||'mdi:home-outline'}/><b>{mode?short(client,data,mode):l.pick}</b>
   {count>0&&<i className="hm-count">{count}</i>}<ha-icon icon="mdi:chevron-down"/></button>;
 }
 /** Hidden while the integration does not know house modes, for example in the demo. */
 export function HouseEntry({client,open}){
  const {data}=useHouse(client),mode=chosen(data),l=text(client);
- return data?<button onClick={open}>{l.title} <b>{mode?named(client,mode.id,mode.name):l.choose}</b></button>:null;
+ return data?<button onClick={open}>{l.title} <b>{mode?short(client,data,mode):l.choose}</b></button>:null;
+}
+/** When the residents are back. The parent gives it a new key whenever another time counts. */
+function Back({client,l,data,busy,send}){
+ const [start,at]=(data.back||'T18:00').split('T'),[day,setDay]=useState(start),[time,setTime]=useState(at),i=german(client)?0:1;
+ return <article className="tk-widget hm-back"><form onSubmit={e=>{e.preventDefault();send({until:day+'T'+time})}}>
+  <b>{data.back?l.back+': '+returnTime(data.back,i):l.ask}</b>
+  <div className="hm-when"><input type="date" aria-label={l.day} value={day} required onChange={e=>setDay(e.target.value)}/><input type="time" aria-label={l.time} value={time} required onChange={e=>setTime(e.target.value)}/></div>
+  <div className="tk-seg"><button type="submit" className="hm-take" disabled={busy||!day||!time||day===start&&time===at}>{l.save}</button>{data.back&&<button type="button" disabled={busy} onClick={()=>send({until:null})}>{l.clear}</button>}</div>
+  {returnNotes(data,i).map(n=><small key={n}>{n}</small>)}
+ </form></article>;
 }
 function Partner({client,l,p,house,busy,send}){
  const answer=(signature,accepted)=>send({accept:{signature,accepted}});
@@ -110,6 +124,7 @@ export function House({client,may}){
   {!edit&&<>
    <div className="hm-modes" role="radiogroup" aria-label={l.title}>{data.modes.filter(m=>!m.off).map(m=><button key={m.id} role="radio" aria-checked={m.id===data.active} disabled={busy} onClick={()=>send({type:'fab3d/house',select:m.id})}>
     <ha-icon icon={m.icon}/><span>{name(m)}{m.name&&<small>{l.like+' '+named(client,m.base)}</small>}</span></button>)}</div>
+   {leaves(mode)&&<Back key={data.active+data.back} client={client} l={l} data={data} busy={busy} send={message=>send({type:'fab3d/house',...message})}/>}
    <small>{l.intro}</small>
    <h3>{l.captains}</h3>
    {!data.share?may?<>{share}<small>{l.sharingHint}</small></>:<p>{l.offUser}</p>

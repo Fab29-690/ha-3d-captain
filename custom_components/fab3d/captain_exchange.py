@@ -16,6 +16,7 @@ from time import monotonic
 from homeassistant.core import callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.util import dt as dt_util
 
 from . import captain_contract as contract
 
@@ -46,6 +47,12 @@ def read_partner(entry, area_id=None):
     if adapter is None:
         raise ValueError("no_adapter")
     return contract.read(adapter.get_snapshot_v31(area_id), entry.domain, entry.entry_id)
+
+
+def local(value):
+    """A UTC text as wall clock time of the home, for display. A browser may be in another time zone."""
+    when = dt_util.parse_datetime(value) if value else None
+    return dt_util.as_local(when).strftime("%Y-%m-%dT%H:%M") if when else None
 
 
 def _house(raw, plugin, issues):
@@ -117,6 +124,16 @@ class Follower:
     def _mark(chosen):
         return f'{chosen["mode"]} {chosen["since"]}'
 
+    @property
+    def until(self):
+        """When the residents are back, while this plugin is in the vacation it adopted, else None.
+
+        Read it whenever it is needed: the return may be moved at any time without a new choice."""
+        chosen = self.chosen
+        if not self.on or not chosen or not chosen.get("until") or self._mark(chosen) != self.done:
+            return None
+        return chosen["until"] if self.suits(chosen["mode"], chosen["base"]) else None
+
     def report(self):
         """The part of this plugin's house block that depends on the choice in 3D Captain."""
         fits, chosen = self.fits(), self.chosen
@@ -125,7 +142,9 @@ class Follower:
             fits = set(fits or ()) - {chosen["base"]}
             if self.suits(chosen["mode"], chosen["base"]):
                 fits.add(chosen["base"])
-        return dict(fits=fits, follows=self.on, since=chosen["since"] if dealt and not self.running else None)
+        until = None if self.running else self.until
+        return dict(fits=fits, follows=self.on, since=chosen["since"] if dealt and not self.running else None,
+                    **({"until": until} if until else {}))
 
     @callback
     def update(self, chosen, own=None):
@@ -201,7 +220,8 @@ class Follower:
         differs = bool(self.on and chosen and self._mark(chosen) == self.done and not self.running
                        and not self.suits(chosen["mode"], chosen["base"]))
         return dict(on=self.on, map=dict(self.map), last=self.last, differs=differs, asks=self.asks,
-                    chosen={k: self.chosen[k] for k in ("mode", "name", "base", "since")} if self.chosen else None,
+                    chosen=dict({k: chosen[k] for k in ("mode", "name", "base", "since")}, back=local(chosen.get("until")))
+                    if chosen else None,
                     modes=[dict(m, default=self.action(m["base"], m["base"]) if m["id"] != m["base"] else self.default(m["base"]))
                            for m in modes])
 
@@ -225,6 +245,7 @@ class Exchange:
         self.deviations = []
         self.partners = {}
         self.houses = []
+        self.until = None
         self.reported = set()
         self.updated = None
         self.unsub = None
@@ -300,7 +321,7 @@ class Exchange:
         if own is None:
             self._report([])
             self.tracker = contract.Tracker()
-            self.deviations, self.partners, self.houses = [], {}, []
+            self.deviations, self.partners, self.houses, self.until = [], {}, [], None
             if self.follower:
                 self.follower.update(None)
             return
@@ -327,8 +348,9 @@ class Exchange:
             partners[entry.domain] = dict(
                 status="connected" if more or houses[-1] else "permission_required", issues=[list(i) for i in issues[:50]])
         self.houses = [h for h in houses if h]
+        chosen = next((h for h in self.houses if h["plugin_id"] == contract.HOUSE), None)
+        until = chosen["until"] if chosen else None
         if self.follower:
-            chosen = next((h for h in self.houses if h["plugin_id"] == contract.HOUSE), None)
             mine = next((h for h in self.houses if h["plugin_id"] == self.plugin), None)
             if self.follower.update(chosen, mine) and mine:
                 # The own block was built before the new choice was known.
@@ -340,8 +362,8 @@ class Exchange:
             for item in self.tracker.update(found, monotonic(), confirmed)
         ]
         self._report(deviations if leader == self.plugin else [])
-        if (deviations, partners) != (self.deviations, self.partners):
-            self.deviations, self.partners = deviations, partners
+        if (deviations, partners, until) != (self.deviations, self.partners, self.until):
+            self.deviations, self.partners, self.until = deviations, partners, until
             if self.changed:
                 self.changed()
 

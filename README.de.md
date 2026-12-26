@@ -36,7 +36,7 @@ Captain Connect ist die Schnittstelle zwischen den Captain-Plugins. 3D Captain k
 
 ![Captain Connect zeigt eine Abweichung zwischen zwei Plugins](docs/images/connect-de.png)
 
-- **Ein Hausmodus für alle.** Du wählst einmal Anwesend, Abwesend, Gäste oder Verreist. Jeder Captain folgt, wenn du das dort eingeschaltet hast. Wurde in einem Captain etwas von Hand geändert, fragt 3D Captain vorher.
+- **Ein Hausmodus für alle.** Du wählst einmal Anwesend, Abwesend, Gäste oder Verreist. Jeder Captain folgt, wenn du das dort eingeschaltet hast. Wurde in einem Captain etwas von Hand geändert, fragt 3D Captain vorher. Bei Verreist trägst du ein, wann du zurückkommst, und die Heizung fängt rechtzeitig an.
 - **Gemeinsame Daten.** 3D Captain liefert Raumfläche, Fensterfläche und Fensterausrichtung. Die anderen liefern Temperatur, Heizbedarf, Licht und Rollladenpositionen, die im Plan erscheinen.
 - **Widersprüche fallen auf.** Zeigt ein Fenster in einem Plugin nach Westen und im anderen nach Süden, bekommst du einen Hinweis. Nur die gemeinsame Automatik für dieses Gerät pausiert. Kein Plugin überschreibt ein anderes.
 - **Du entscheidest.** Freigaben sind anfangs aus und gelten Raum für Raum. Alles bleibt in deinem Home Assistant, ohne zusätzlichen Server und ohne Cloud.

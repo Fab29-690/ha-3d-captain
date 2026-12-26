@@ -36,7 +36,7 @@ Captain Connect is the interface between the Captain plugins. 3D Captain knows y
 
 ![Captain Connect shows a difference between two plugins](docs/images/connect-en.png)
 
-- **One house mode for all.** Choose Home, Away, Guests or Travelling once. Each Captain follows if you switched that on there. If somebody changed a Captain by hand, 3D Captain asks first.
+- **One house mode for all.** Choose Home, Away, Guests or Travelling once. Each Captain follows if you switched that on there. If somebody changed a Captain by hand, 3D Captain asks first. For Travelling you enter when you come back, and the heating starts in time.
 - **Shared data.** 3D Captain provides floor area, window area and window orientation. The others provide temperature, heating demand, light and shutter positions, which appear in the plan.
 - **It spots contradictions.** If a window faces west in one plugin and south in another, you get a notice. Only the joint automation for that device pauses. No plugin overwrites another.
 - **You decide.** Sharing is off at first and granted room by room. Everything stays inside your Home Assistant, without an extra server or cloud.

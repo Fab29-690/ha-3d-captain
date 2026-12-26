@@ -34,6 +34,7 @@ The house mode is at the top centre. You choose between Home, Away, Holiday at h
 - Each Captain decides whether it follows, and which of its own modes belongs to which house mode.
 - A Captain follows only if its mode still matched the previous choice. Otherwise 3D Captain shows the difference and lets you adopt the new mode or leave it.
 - For automations the house mode is available as a select entity.
+- For Travelling you can enter the return. 3D Captain passes it on as `until`, and at that time the house goes back to Home by itself. Heating Captain answers with `start`, when it expects to begin heating. Older Captains ignore both fields.
 
 ## Differences
 

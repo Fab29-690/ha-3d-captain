@@ -34,6 +34,7 @@ Der Hausmodus steht oben in der Mitte. Zur Wahl stehen Anwesend, Abwesend, Urlau
 - Jeder Captain entscheidet selbst, ob er folgt, und welche seiner Betriebsarten zu welchem Hausmodus gehört.
 - Ein Captain folgt nur, wenn sein Modus noch zur vorherigen Wahl passte. Sonst zeigt 3D Captain die Abweichung mit **Übernehmen** und **So lassen**.
 - In Automationen steht der Hausmodus als Auswahl-Entität bereit.
+- Bei Verreist kannst du die Rückkehr eintragen. 3D Captain gibt sie als `until` weiter, und zu dieser Zeit steht das Haus von selbst wieder auf Anwesend. Heating Captain antwortet mit `start`, ab wann es voraussichtlich heizt. Ältere Captains überlesen beide Felder.
 
 ## Abweichungen
 

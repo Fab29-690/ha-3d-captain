@@ -2,7 +2,23 @@
 
 Ab 1.38.1 auf Englisch und Deutsch. From 1.38.1 on in English and German.
 
-## 1.39.1 · Closer to a real home
+## 1.40.0 · Vacation with return
+
+- House mode: for “Away on vacation” you can now enter when you come back. 3D Captain passes the time on to Heating, Shutter and Light Captain.
+- Heating Captain starts early enough so that the house is warm again. The house mode menu shows when that is expected to be.
+- At the return time the house switches back to “At home” by itself, also if Home Assistant was off at that moment. You can change or remove the return at any time.
+- The select entity for the house mode has the new attribute `return_time`.
+- Each Captain has to follow the house mode for this. You switch that on under Captain Connect → House mode there.
+
+- Hausmodus: Bei „Verreist“ trägst du jetzt ein, wann du zurückkommst. 3D Captain gibt die Zeit an Heating, Shutter und Light Captain weiter.
+- Heating Captain fängt früh genug an zu heizen, damit das Haus wieder warm ist. Im Menü Hausmodus steht, wann das voraussichtlich ist.
+- Zur Rückkehr steht das Haus von selbst wieder auf „Anwesend“, auch wenn Home Assistant in dem Moment aus war. Du kannst die Rückkehr jederzeit ändern oder entfernen.
+- Die Auswahl-Entität für den Hausmodus hat das neue Attribut `return_time`.
+- Jeder Captain muss dafür dem Hausmodus folgen. Das schaltest du dort unter Captain Connect → Hausmodus ein.
+
+Captain Connect: new optional fields `until` and `start` in `house`, the version stays 3.1. Update all four plugins together. Neue optionale Felder `until` und `start` in `house`, die Version bleibt 3.1. Alle vier Plugins gemeinsam aktualisieren.
+
+## 1.39.1 · Shutters work beside Shutter Captain
 
 - Shutter buttons work again when Shutter Captain is installed. Before, 3D Captain held back every shutter command. All users may operate shutters, not only administrators.
 - An alarm or a lock in Shutter Captain still holds the shutter. In front of an open window or door, and with frost lock, a second tap is needed. Stop always works.

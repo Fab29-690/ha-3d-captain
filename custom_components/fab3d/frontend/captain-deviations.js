@@ -36,6 +36,29 @@ function shown(rule, value, hass, i, named) {
 
 export const modeName = (mode, i) => mode.name || MODES[mode.base || mode.mode]?.[i] || mode.mode || mode.id;
 
+/** Return from a vacation. "back" is wall clock time of the home, so no time zone may change it. */
+export const leaves = mode => (mode?.base || mode?.mode) === "vacation_away";
+const written = (back, i, how) => new Date(back + "Z").toLocaleString(i ? "en-GB" : "de-DE", { ...how, timeZone: "UTC" });
+export const returnTime = (back, i) => written(back, i, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+export const returnDay = (back, i) => (i ? "until " : "bis ") + written(back, i, { day: "numeric", month: i ? "short" : "numeric" });
+/** What the return does, as plain sentences. data: answer of fab3d/house. */
+export function returnNotes(data, i) {
+  const t = (de, english) => i ? english : de;
+  const homes = data.modes.filter(m => !m.off && m.base === "home"), home = homes.find(m => m.id === "home") || homes[0];
+  const heat = (data.partners || []).find(p => p.plugin_id === "heating_captain" && !["missing", "unloaded"].includes(p.status));
+  if (!data.back) return [t("Trag ein, wann du zurückkommst. Dann ist das Haus rechtzeitig wieder warm.", "Enter when you will be back. Then the house will be warm again in time.")];
+  const notes = [home ? t(`Zu dieser Zeit steht das Haus von selbst wieder auf „${modeName(home, i)}“.`, `At that time the house goes back to “${modeName(home, i)}” by itself.`)
+    : t("Der Urlaub endet erst, wenn du einen anderen Modus wählst.", "The vacation only ends when you choose another mode.")];
+  if (heat) notes.push(!data.share ? t("Gib den Hausmodus an die anderen Captains weiter, sonst weiß die Heizung nichts von der Rückkehr.", "Pass the house mode on to the other Captains, otherwise the heating does not know about the return.")
+    : heat.started ? t("Die Heizung wärmt das Haus gerade für die Rückkehr auf.", "The heating is warming up the house for your return right now.")
+    : heat.start ? t(`Die Heizung fängt voraussichtlich am ${returnTime(heat.start, i)} Uhr an zu heizen.`, `The heating will probably start on ${returnTime(heat.start, i)}.`)
+    : heat.returns ? t("Die Heizung kennt die Rückkehr, aber noch kein Raum heizt dafür automatisch vor.", "The heating knows about the return, but no room heats up for it automatically yet.")
+    : heat.status === "silent" ? t("Wann die Heizung anfängt, siehst du hier, wenn du dort „Gemeinsame Profile“ einschaltest.", "You see here when the heating starts once you switch on “Shared profiles” there.")
+    : heat.follows ? t("Die Heizung steht gerade nicht auf Urlaub und heizt deshalb nicht eigens vor.", "The heating is not set to vacation right now, so it does not heat up specially.")
+    : t("Die Heizung folgt dem Hausmodus noch nicht und heizt deshalb nicht vor. Schalte das dort unter Captain Connect → Hausmodus ein.", "The heating does not follow the house mode yet, so it does not heat up. Switch that on there under Captain Connect → House mode."));
+  return notes;
+}
+
 /** Follow the house mode of 3D Captain. state: Follower.state(). actions: [[value, label]] without "keep". */
 export function followView(state, { en, esc, actions, disabled, about = "" }) {
   const i = en ? 1 : 0, t = (de, english) => en ? english : de;
@@ -53,7 +76,7 @@ export function followView(state, { en, esc, actions, disabled, about = "" }) {
   const last = state.last ? `<p>${state.last.ok ? t("Zuletzt übernommen", "Last adopted") : t("Konnte nicht übernommen werden", "Could not be adopted")}: ${esc(modeName({ ...state.last, base: MODES[state.last.mode] ? state.last.mode : null }, i))} · ${esc(label(state.last.action))}</p>` : "";
   const differs = state.differs ? `<p role="status"><b>${t("Steht gerade anders als der Hausmodus.", "Differs from the house mode right now.")}</b> ${t("Übernehmen oder so lassen kannst du in 3D Captain unter „Hausmodus“.", "Adopt it or leave it in 3D Captain under “House mode”.")}</p>`
     : state.on && state.chosen && state.asks === false ? `<p role="status">${t("Dieser Captain gibt seinen eigenen Modus nicht frei. Deshalb kann 3D Captain nicht nachfragen und jede neue Wahl gilt sofort. Die Freigabe findest du unter Captain Connect.", "This Captain does not share its own mode. So 3D Captain cannot ask and every new choice counts at once. You find the sharing under Captain Connect.")}</p>` : "";
-  const now = state.chosen ? t("In 3D Captain gewählt: ", "Chosen in 3D Captain: ") + `<b>${esc(modeName(state.chosen, i))}</b>`
+  const now = state.chosen ? t("In 3D Captain gewählt: ", "Chosen in 3D Captain: ") + `<b>${esc(modeName(state.chosen, i))}</b>` + (state.chosen.back ? t(" · Rückkehr ", " · back ") + esc(returnTime(state.chosen.back, i)) : "")
     : t("Noch kein Hausmodus empfangen. Wähle ihn in 3D Captain unter „Hausmodus“, gib ihn dort an die anderen Captains frei und schalte hier Captain Connect ein.",
       "No house mode received yet. Choose one in 3D Captain under “House mode”, share it there with the other Captains and switch on Captain Connect here.");
   return `<div class="cc-follow"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-follow-on ${state.on ? "checked" : ""} ${off} style="width:20px;height:20px;flex:none">
@@ -145,6 +168,10 @@ const HOUSE_CSS = `
   .do{display:flex;gap:8px;padding:0 4px 10px}
   .do button{flex:1}
   .take{background:var(--h-accent);color:var(--ch-on,var(--text-primary-color,#fff));border-color:transparent;font-weight:600}
+  .back{display:flex;flex-wrap:wrap;gap:8px}
+  .back input{flex:1 1 118px;min-width:0;min-height:44px;font:inherit;color:inherit;padding:6px 10px;border:1px solid var(--h-line);border-radius:12px;background:var(--h-btn)}
+  .back input:focus-visible{outline:2px solid var(--h-accent);outline-offset:2px}
+  .back button{flex:1 1 118px}
   .note{color:var(--h-dim);font-size:13px;border-top:1px solid var(--h-line);padding:10px 4px 4px}
   .note button{display:block;width:100%;margin-top:8px;color:var(--ch-text,var(--primary-text-color))}
   p{margin:8px 4px}`;
@@ -179,6 +206,10 @@ function defineHouse() {
       this.set = { en: false, self: "", readonly: false };
       root.addEventListener("click", e => this.click(e.composedPath().find(n => n.dataset?.k)));
       root.addEventListener("keydown", e => this.key(e));
+      root.addEventListener("input", e => {
+        // Kept apart, because the card draws itself again while somebody is typing.
+        if (e.target.dataset.back) this.draft = { ...this.draft, [e.target.dataset.back]: e.target.value };
+      });
       root.addEventListener("focusin", e => { this.focused = e.target.dataset.k; });
       root.addEventListener("focusout", e => {
         // Drawing and moving the card also end the focus. Only somebody going elsewhere counts.
@@ -211,7 +242,7 @@ function defineHouse() {
       Object.assign(this.set, settings);
       // Another screen, an automation or a voice command changes the entity.
       const entity = house.data?.entity_id && hass.states?.[house.data.entity_id];
-      const seen = entity ? entity.state + "|" + entity.attributes?.options?.join() : "";
+      const seen = entity ? [entity.state, entity.attributes?.return_time, entity.attributes?.options?.join()].join("|") : "";
       const news = this.seen !== undefined && this.seen !== seen;
       this.seen = seen;
       if (changed) this.draw();
@@ -231,9 +262,10 @@ function defineHouse() {
     async send(message) {
       if (this.busy) return;
       this.busy = true; this.failed = ""; this.draw();
-      try { await this.ask(message); }
-      catch {
-        this.failed = this.set.en ? "That did not work. Please try again." : "Das hat nicht geklappt. Bitte versuche es noch einmal.";
+      try { await this.ask(message); this.draft = null; }
+      catch (error) {
+        this.failed = error?.code === "until" ? this.set.en ? "The return has to be in the future, at most one year ahead." : "Die Rückkehr muss in der Zukunft liegen, höchstens ein Jahr voraus."
+          : this.set.en ? "That did not work. Please try again." : "Das hat nicht geklappt. Bitte versuche es noch einmal.";
         this.ask().catch(() => {});
       } finally { this.busy = false; this.draw(); }
     }
@@ -254,7 +286,12 @@ function defineHouse() {
         // It stays open: below the modes you see how the other plugins react.
         this.focused = node.dataset.k;
         if (value !== house.data.active) this.send({ select: value });
-      } else if (what === "take") this.send({ adopt: value });
+      } else if (what === "back") {
+        const [day, time] = ["day", "time"].map(k => this.shadowRoot.querySelector(`[data-back=${k}]`).value);
+        if (day && time) this.send({ until: day + "T" + time });
+        else this.shadowRoot.querySelector(`[data-back=${day ? "time" : "day"}]`).focus();
+      } else if (what === "open-end") this.send({ until: null });
+      else if (what === "take") this.send({ adopt: value });
       else if (what === "leave") this.send({ accept: { signature: value, accepted: true } });
       else if (what === "share") this.send({ type: "fab3d/house_edit", share: true });
     }
@@ -292,14 +329,23 @@ function defineHouse() {
           + (this.hass?.user?.is_admin && !this.set.readonly ? `<button ${off} data-k="share">${t("Jetzt weitergeben", "Pass it on now")}</button>` : ""),
         still ? t("Soll ein Captain dem Hausmodus folgen, schalte es dort unter Captain Connect → Hausmodus ein.", "If a Captain should follow the house mode, switch it on there under Captain Connect → House mode.") : "",
         quiet.join("<br>")].filter(Boolean).map(text => `<div class="note">${text}</div>`).join("");
+      const [day, time] = (data.back || "T18:00").split("T"), draft = { day, time, ...this.draft };
+      const back = leaves(mode) ? `<h3>${t("Rückkehr", "Return")}</h3><div class="back">
+        <input type="date" data-back="day" data-k="day" aria-label="${t("Tag der Rückkehr", "Day of the return")}" value="${esc(draft.day)}" ${off}>
+        <input type="time" data-back="time" data-k="time" aria-label="${t("Uhrzeit der Rückkehr", "Time of the return")}" value="${esc(draft.time)}" ${off}>
+        <button class="take" data-k="back" ${off}>${t("Speichern", "Save")}</button>${data.back ? `<button data-k="open-end" ${off}>${t("Entfernen", "Remove")}</button>` : ""}</div>
+        ${returnNotes(data, i).map(n => `<p>${esc(n)}</p>`).join("")}` : "";
       return `<div class="pop" role="dialog" aria-label="${t("Hausmodus", "House mode")}">${this.failed ? `<p role="alert">${this.failed}</p>` : ""}
-        <div class="modes" role="radiogroup" aria-label="${t("Ganzes Haus", "Whole house")}">${choices}</div>
+        <div class="modes" role="radiogroup" aria-label="${t("Ganzes Haus", "Whole house")}">${choices}</div>${back}
         ${parts ? `<h3>${t("So stehen die einzelnen Plugins", "What each plugin is set to")}</h3>${parts}` : ""}${notes}</div>`;
     }
     draw() {
       const { en, readonly } = this.set, data = house.data, i = en ? 1 : 0, t = (de, english) => en ? english : de;
       this.hidden = !data;
       this.style.zIndex = this.open ? 30 : "";
+      // The panel has its own look. The symbols of the date fields have to match it, not the browser.
+      const ink = getComputedStyle(this).color.match(/[\d.]+/g)?.slice(0, 3).map(Number) || [0];
+      this.style.colorScheme = Math.max(...ink) > (getComputedStyle(this).color.startsWith("rgb") ? 127 : .5) ? "dark" : "light";
       this.plan();
       if (!data) return;
       const esc = s => String(s ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -310,7 +356,7 @@ function defineHouse() {
       const differ = partners.filter(p => p.status === "different");
       const hint = differ.length === 1 ? t(`${PARTS[differ[0].plugin_id][i]} anders`, `${PARTS[differ[0].plugin_id][i]} differ${i && differ[0].plugin_id !== "shutter_captain" ? "s" : ""}`)
         : differ.length ? t(`${differ.length} anders`, `${differ.length} differ`) : "";
-      const now = `<button class="now" data-k="now" aria-haspopup="dialog" aria-expanded="${!!this.open}">${icon(mode?.icon || "mdi:home-outline")}<span><small>${t("Hausmodus · ganzes Haus", "House mode · whole house")}</small><b>${mode ? esc(name) : t("Bitte wählen", "Please choose")}</b></span>${hint ? `<i>${hint}</i>` : ""}${icon(this.open ? "mdi:chevron-up" : "mdi:chevron-down")}</button>`;
+      const now = `<button class="now" data-k="now" aria-haspopup="dialog" aria-expanded="${!!this.open}">${icon(mode?.icon || "mdi:home-outline")}<span><small>${data.back ? t("Hausmodus · zurück ", "House mode · back ") + esc(returnTime(data.back, i)) : t("Hausmodus · ganzes Haus", "House mode · whole house")}</small><b>${mode ? esc(name) : t("Bitte wählen", "Please choose")}</b></span>${hint ? `<i>${hint}</i>` : ""}${icon(this.open ? "mdi:chevron-up" : "mdi:chevron-down")}</button>`;
       const html = `<style>${HOUSE_CSS}</style><div class="pick" lang="${en ? "en" : "de"}">${now}${this.open ? this.popup({ data, partners, mode, name, off, i, t, esc, icon }) : ""}</div>`;
       if (html === this.html) return;
       this.html = html;

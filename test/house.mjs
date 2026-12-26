@@ -22,17 +22,18 @@ export async function house(p,panel){
   const target={heating_captain:['komfort','Komfort',['home','away','guests','vacation_home']],light_captain:['normal','Normal',['home','vacation_home']],shutter_captain:['regular',null,['home','away','guests','homeoffice']]};
   window.houseManual=(id,row)=>{plug[id]=row};
   const entity=()=>{const c=state.modes.find(x=>x.id===state.active);window.__fixtures[id]={entity_id:id,state:c?c.name||c.id:'unknown',attributes:{options:state.modes.filter(x=>!x.off).map(x=>x.name||x.id)}};window.__push()};
-  window.houseSelect=x=>{state.active=x;kept.clear();entity()};
+  window.houseSelect=x=>{state.active=x;state.back=null;kept.clear();entity()};
   const answer=()=>{const c=state.modes.find(x=>x.id===state.active);
    return structuredClone({...state,partners:Object.entries(plug).map(([plugin_id,[mode,name,fits]])=>{
     const sig=(plugin_id+'0123456789abcdef').slice(0,16),asks=c&&state.share,bad=asks&&fits&&!fits.includes(c.base);
-    return {plugin_id,mode,name,follows:follows.has(plugin_id),status:!asks?'reported':!fits?'unknown':!bad?'ok':pending.has(sig)?'changing':kept.has(sig)?'kept':'different',...(bad?{signature:sig,accepted_by:kept.has(sig)?'fab3d':null}:{})}})})};
+    return {plugin_id,mode,name,follows:follows.has(plugin_id),status:!asks?'reported':!fits?'unknown':!bad?'ok':pending.has(sig)?'changing':kept.has(sig)?'kept':'different',...(state.back&&plugin_id==='heating_captain'&&follows.has(plugin_id)&&mode==='urlaub'?{returns:true,start:'2027-01-03T07:15',started:false}:{}),...(bad?{signature:sig,accepted_by:kept.has(sig)?'fab3d':null}:{})}})})};
   const h=window.__hass,call=h.callWS.bind(h);
   window.__hass={...h,async callWS(q){
    if(!q.type.startsWith('fab3d/house'))return call(q);
    window.houseCalls.push(q);
    if(q.type==='fab3d/house_edit'&&!window.__hass.user?.is_admin)throw {code:'unauthorized'};
    if(q.select)window.houseSelect(q.select);
+   if('until' in q){if(q.until&&q.until<'2027')throw {code:'until'};state.back=q.until}
    if(q.accept)kept[q.accept.accepted?'add':'delete'](q.accept.signature);
    if(q.adopt){pending.add(q.adopt);setTimeout(()=>{pending.delete(q.adopt);const id=Object.keys(plug).find(k=>q.adopt===(k+'0123456789abcdef').slice(0,16));plug[id]=target[id]},900)}
    if('share' in q)state.share=q.share;
@@ -119,6 +120,24 @@ export async function house(p,panel){
  await panel.locator('.hm-chip',{hasText:'Verreist'}).waitFor();
  assert.equal((await panel.locator('.hm-chip').innerText()).replace(/\s+/g,' ').trim(),'Verreist 1','only the whole house, the others after opening');
  await shot('house-chip');
+ // return: entered next to the mode, the heating answers when it starts
+ await panel.locator('.hm-chip').click();
+ await sheet.getByText('Wann kommst du zurück?').waitFor();
+ const day=sheet.getByLabel('Tag der Rückkehr'),store=sheet.getByRole('button',{name:'Speichern'});
+ assert.ok(await store.isDisabled(),'a day is needed');
+ await day.fill('2026-01-03');await store.click();
+ await sheet.getByRole('alert').getByText('Die Rückkehr muss in der Zukunft liegen').waitFor();
+ await day.fill('2027-01-03');await store.click();
+ await sheet.getByText('Die Heizung steht gerade nicht auf Urlaub und heizt deshalb nicht eigens vor.').waitFor();
+ await p.evaluate(()=>{window.houseManual('heating_captain',['urlaub','Urlaub',['vacation_away']])});
+ await p.keyboard.press('Escape');await panel.locator('.hm-chip',{hasText:'Verreist · bis 3.1.'}).click();
+ await sheet.getByText('Rückkehr: So., 3. Jan., 18:00').waitFor();
+ await sheet.getByText('Die Heizung fängt voraussichtlich am So., 3. Jan., 07:15 Uhr an zu heizen.').waitFor();
+ await sheet.getByText('Zu dieser Zeit steht das Haus von selbst wieder auf „Anwesend“.').waitFor();
+ assert.ok(await store.isDisabled(),'nothing changed');
+ await shot('house-return');await p.keyboard.press('Escape');
+ await menu();await sheet.getByRole('button',{name:/Hausmodus.*Verreist · bis 3.1./}).waitFor();await p.keyboard.press('Escape');
+ await p.evaluate(()=>window.houseManual('heating_captain',['komfort','Komfort',['home','away','guests','vacation_home']]));
  // sizes and views
  for(const [w,h] of [[1280,800],[800,1280],[390,760]]){
   await p.setViewportSize({width:w,height:h});await p.evaluate(([w,h])=>Object.assign(document.querySelector('#panelbox').style,{width:w+'px',height:h+'px'}),[w,h]);await p.waitForTimeout(400);
@@ -138,6 +157,7 @@ export async function house(p,panel){
  await p.evaluate(()=>{window.__hass={...window.__hass,language:'en'};window.__push()});
  await panel.locator('.hm-chip',{hasText:'Guests'}).click();await sheet.getByText('The house is set to Guests, Shutters to Vacation.').waitFor();
  const sent=await requests();
+ assert.deepEqual(sent.filter(m=>'until' in m).map(m=>m.until),['2026-01-03T18:00','2027-01-03T18:00']);
  assert.deepEqual(sent.filter(m=>m.mode).map(m=>m.mode)[0],{name:'<b>Putztag</b>',icon:'mdi:broom',base:'away'});
  assert.deepEqual(sent.find(m=>m.off).off,['homeoffice']);
  assert.ok(!await p.evaluate(()=>window.__log.some(x=>x.startsWith('svc:')||x==='fab3d/save')),'no device, no plan');

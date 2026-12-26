@@ -75,6 +75,9 @@ FIELDS = {
 HOUSE = "fab3d"
 BASES = ("home", "away", "vacation_home", "vacation_away", "guests", "homeoffice")
 MODE = re.compile(r"[a-z0-9_]{1,64}")
+# Types of mode with an empty house. Only these can carry the time when the residents are back.
+RETURNS = ("vacation_away",)
+MAX_RETURN = 366 * 86400
 MAX_MODES = 60
 # Seconds a plugin that adopts the house mode gets to act before its old mode counts as a difference.
 SETTLE = 120
@@ -223,7 +226,8 @@ def read(raw, plugin, entry_id):
     return values, issues, accepted
 
 
-def house(mode, *, name=None, base=None, fits=None, since=None, modes=None, follows=None, apply=None):
+def house(mode, *, name=None, base=None, fits=None, since=None, modes=None, follows=None, apply=None,
+          until=None, start=None):
     """The house mode of one plugin. It applies to the whole house, so it needs no released room.
 
     mode: stable key. name: text chosen by the user, None for a mode that every plugin can translate.
@@ -233,11 +237,16 @@ def house(mode, *, name=None, base=None, fits=None, since=None, modes=None, foll
     modes: only from 3D Captain, every mode that can be chosen, each with id, name and base.
     follows: only from the others, whether they adopt the chosen mode by themselves.
     apply: only from 3D Captain, plugin to {signature, at}, the user's "adopt" for exactly this difference.
+    until: when the residents are back, in UTC. From the others the return they reckon with, so 3D Captain
+    can show that it arrived. A changed return is no new choice, so it does not touch since.
+    start: only from the others, when they begin to prepare the house for that return.
     """
     return dict(mode=mode, name=name, base=base, fits=None if fits is None else sorted(fits), since=since,
                 **({} if modes is None else {"modes": [{k: m[k] for k in ("id", "name", "base")} for m in modes]}),
                 **({} if follows is None else {"follows": follows}),
-                **({"apply": apply} if apply else {}))
+                **({"apply": apply} if apply else {}),
+                **({"until": until} if until else {}),
+                **({"start": start} if until and start else {}))
 
 
 def _modes(items):
@@ -272,6 +281,20 @@ def _since(value):
         return None
 
 
+def _until(value):
+    """A time of the return. Like the time of the choice, a wrong one must not cost the mode."""
+    try:
+        return value if value is not None and age(value) >= -MAX_RETURN else None
+    except (TypeError, ValueError):
+        return None
+
+
+def back_home(modes):
+    """The mode of a list that counts once the residents are back, or None if there is none."""
+    homes = [m for m in modes if m["base"] == "home"]
+    return next((m for m in homes if m["id"] == "home"), homes[0] if homes else None)
+
+
 def read_house(raw, plugin):
     """The house mode in a snapshot that read() accepted. None if it is missing, ValueError if it is wrong."""
     item = raw.get("house")
@@ -292,7 +315,9 @@ def read_house(raw, plugin):
     return dict(plugin_id=plugin, mode=mode, name=name, base=base, fits=fits, since=_since(since),
                 modes=_modes(item.get("modes")) if plugin == HOUSE else [],
                 apply=_apply(item.get("apply")) if plugin == HOUSE else {},
-                follows=item.get("follows") is True)
+                follows=item.get("follows") is True,
+                until=_until(item.get("until")) if plugin != HOUSE or base in RETURNS else None,
+                start=_until(item.get("start")) if plugin != HOUSE else None)
 
 
 def usable(item, limit=DISPLAY_AGE):

@@ -22,3 +22,8 @@
 .np-app.tc .tc-sheet .hm-icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin:10px 0}
 .np-app.tc .tc-sheet .hm-icons button{min-height:44px;padding:0;justify-content:center;border-radius:13px;border:1px solid var(--rim)!important}
 .np-app.tc .tc-sheet .hm-icons button[aria-pressed=true]{background:var(--brand)!important;color:var(--contrast)!important}
+.np-app.tc .tc-sheet .hm-back{padding:12px 13px}
+.np-app.tc .tc-sheet .hm-back small{display:block;margin-top:8px}
+.np-app.tc .tc-sheet .hm-when{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.np-app.tc .tc-sheet .hm-when input{flex:1 1 130px;width:auto;min-width:0;min-height:46px;margin:0}
+.np-app.tc .tc-sheet .hm-back .hm-take:not(:disabled){background:var(--brand)!important;color:var(--contrast)!important}
