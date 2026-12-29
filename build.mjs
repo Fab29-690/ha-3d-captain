@@ -1,4 +1,5 @@
-// Builds custom_components/fab3d/frontend from src/: fab3d.js, version.json and the copy of three.js next to it.
+// Builds custom_components/fab3d/frontend from src/: fab3d.js, version.json and, in vendor, three.js and
+// the licenses of everything 3D Captain contains. HACS installs only that folder, so the licenses have to be in it.
 // The version comes from manifest.json. The result is the same on Windows and Linux.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,9 +40,10 @@ const bundle = await build({
 fs.writeFileSync(out + 'fab3d.js', bundle.outputFiles[0].text);
 fs.writeFileSync(out + 'version.json', JSON.stringify({version}, null, 2) + '\n');
 fs.rmSync(out + 'vendor', {recursive: true, force: true});
-files.set('LICENSE', fs.readFileSync('node_modules/three/LICENSE', 'utf8').replaceAll('\r\n', '\n'));
-for (const [file, text] of files) {
-  fs.mkdirSync(path.dirname(out + vendor + file), {recursive: true});
-  fs.writeFileSync(out + vendor + file, text);
-}
-console.log(`3D Captain ${version} with three.js ${three} (${files.size - 1} files)`);
+const put = (file, text) => { fs.mkdirSync(path.dirname(out + file), {recursive: true}); fs.writeFileSync(out + file, text); };
+for (const [file, text] of files) put(vendor + file, text);
+const {version: react} = JSON.parse(fs.readFileSync('node_modules/react/package.json', 'utf8'));
+for (const [name, from] of [['three-' + three, 'node_modules/three/LICENSE'], ['react-' + react, 'node_modules/react/LICENSE'],
+  ['suncalc-1.9.0', 'licenses/suncalc-1.9.0.txt'], ['neonplan3d', 'licenses/neonplan3d.txt']])
+  put(`vendor/${name}/LICENSE`, fs.readFileSync(from, 'utf8').replaceAll('\r\n', '\n'));
+console.log(`3D Captain ${version} with three.js ${three} (${files.size} files)`);

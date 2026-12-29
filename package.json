@@ -1,13 +1,13 @@
 {
   "name": "ha-3d-captain",
-  "version": "1.41.0",
+  "version": "1.41.1",
   "private": true,
   "type": "module",
   "description": "3D Captain – live 3D floor plan for Home Assistant (React + three.js)",
   "license": "MIT",
   "scripts": {
     "build": "node build.mjs",
-    "test:unit": "node test/coordination.test.mjs && node test/logic.test.mjs && node test/roof.test.mjs && node test/import.test.mjs && node --test test/household-logic.test.mjs",
+    "test:unit": "node test/coordination.test.mjs && node test/logic.test.mjs && node test/roof.test.mjs && node test/import.test.mjs && node test/licenses.test.mjs && node --test test/household-logic.test.mjs",
     "test:python": "python test/run.py",
     "test:security": "node test/security.mjs",
     "test:update": "node test/update.mjs",

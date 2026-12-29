@@ -2,6 +2,14 @@
 
 Ab 1.38.1 auf Englisch und Deutsch. From 1.38.1 on in English and German.
 
+## 1.41.1 · Licenses
+
+- The full license texts of SunCalc (BSD-2-Clause), React, three.js and NeonPlan 3D are now installed with 3D Captain and listed in `THIRD_PARTY_NOTICES.md`. Nothing else changes.
+
+- Die vollständigen Lizenztexte von SunCalc (BSD-2-Clause), React, three.js und NeonPlan 3D werden jetzt mit 3D Captain installiert und stehen in `THIRD_PARTY_NOTICES.md`. Sonst ändert sich nichts.
+
+Captain Connect: no change, the version stays 3.1. Keine Änderung, die Version bleibt 3.1.
+
 ## 1.41.0 · Everything on board, no reload by itself
 
 - 3D Captain brings three.js along. Nothing is downloaded from the internet any more, also not on the first start.

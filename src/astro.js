@@ -1,4 +1,6 @@
-// Sun and moon for the real sky – after SunCalc (V. Agafonkin, BSD); no three.js, so it can be tested in node.
+// Sun and moon for the real sky; no three.js, so it can be tested in node.
+// Derived from SunCalc 1.9.0, Copyright (c) 2014, Vladimir Agafonkin, BSD-2-Clause, https://github.com/mourner/suncalc
+// Full license: licenses/suncalc-1.9.0.txt
 const RAD = Math.PI / 180, DAY = 864e5, J1970 = 2440588, J2000 = 2451545, OBL = RAD * 23.4397;
 const toDays = (ms) => ms / DAY - 0.5 + J1970 - J2000;
 const ra = (l, b) => Math.atan2(Math.sin(l) * Math.cos(OBL) - Math.tan(b) * Math.sin(OBL), Math.cos(l));
