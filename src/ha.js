@@ -5,7 +5,6 @@
 //   client.config            (get_config result: latitude, longitude, unit_system…)
 //   client.on(fn)            subscribe to any change -> returns unsubscribe
 //   client.callService(domain, service, data, target)
-import {route as captainRoute} from './twin.js';
 //   client.call(msg)         raw websocket command (promise)
 //   client.areaOf(entity_id) area id of an entity (entity area or device area)
 //   client.imageUrl(path)    absolute url for entity_picture etc.
@@ -122,16 +121,29 @@ export class BaseClient extends Emitter {
   }
   entitiesOfArea(areaId) {
     if (!areaId) return [];
-    const out = [];
-    for (const eid in this.states) {
-      if (this._entityArea[eid] !== areaId) continue;
-      const reg = this._entityReg && this._entityReg[eid];
-      if (reg && (reg.hidden_by || reg.disabled_by || reg.entity_category)) continue;
-      out.push(eid);
+    // one pass over all entities per state version, not one per room
+    if (this._indexVersion !== this.version || !this._areaCache) {
+      this._indexVersion = this.version; this._areaCache = new Map();
+      for (const eid in this.states) {
+        const area = this._entityArea[eid], reg = this._entityReg?.[eid];
+        if (!area || reg?.hidden_by || reg?.disabled_by || reg?.entity_category) continue;
+        if (!this._areaCache.has(area)) this._areaCache.set(area, []);
+        this._areaCache.get(area).push(eid);
+      }
     }
-    return out.sort();
+    return [...(this._areaCache.get(areaId) || [])].sort();
   }
+  // all entities of the same device as eid (its selects, buttons, map camera …), registry order; [] without registry
+  entitiesOfDevice(eid) {
+    const reg = this._entityReg && this._entityReg[eid];
+    const dev = reg && reg.device_id; if (!dev) return [];
+    return this.entities.filter((e) => e.device_id === dev && e.entity_id !== eid && !e.disabled_by && !e.hidden_by).map((e) => e.entity_id).filter((e) => this.states[e]);
+  }
+  // an entity the user renamed shows its own name – since HA 2026.11 friendly_name puts the device name in front
+  // ("switch_living_a Ceiling light"), the registry keeps the name as typed
   name(eid) {
+    const reg = this._entityReg && this._entityReg[eid];
+    if (reg && reg.name) return reg.name;
     const s = this.states[eid];
     return (s && s.attributes && s.attributes.friendly_name) || eid;
   }
@@ -205,10 +217,6 @@ export class HAClient extends BaseClient {
       } catch (e) { fail(e); }
       return;
     }
-    if (m.type === 'event' && m.event?.event_type === 'captain_connect_updated') {
-      this.captainRefresh?.();
-      return;
-    }
     if (m.type === 'event' && m.event && m.event.event_type === 'state_changed') {
       const d = m.event.data;
       if (d.new_state) this.states[d.entity_id] = d.new_state; else delete this.states[d.entity_id];
@@ -250,21 +258,12 @@ export class HAClient extends BaseClient {
     this.states = {};
     for (const s of states) this.states[s.entity_id] = s;
     if (config) { this.config = config; if (config.language) this.language = config.language; }
-    this.captainAdmin=false;
-    if(config?.components?.includes('fab3d')){
-      this.captainAdmin=!!(await this.call({type:'auth/current_user'}).catch(()=>null))?.is_admin;
-      if(this.captainAdmin){
-        this.captainServices=await this.call({type:'get_services'}).catch(()=>({}));
-        await this.call({type:'subscribe_events',event_type:'captain_connect_updated'}).catch(()=>{});
-      }
-    }
     await this._loadRegistries();
     await this.call({ type: 'subscribe_events', event_type: 'state_changed' });
     for (const t of ['area_registry_updated', 'device_registry_updated', 'entity_registry_updated', 'floor_registry_updated'])
       this.call({ type: 'subscribe_events', event_type: t }).catch(() => {});
   }
-  async callService(domain, service, data = {}, target) {
-    [domain, service] = await captainRoute(this, domain, service, data, target);
+  callService(domain, service, data = {}, target) {
     const msg = { type: 'call_service', domain, service, service_data: data };
     if (target) msg.target = target;
     return this.call(msg).catch((e) => { this.error = e.message; this.emit('error'); throw e; });

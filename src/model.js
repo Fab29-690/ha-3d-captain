@@ -1,8 +1,19 @@
 // Plan model, geometry helpers and the demo house.
 // Coordinates are metres. 2D: x to the right, y downwards. In 3D: x -> x, y -> z, height -> y.
+import { defs as moreFurniture } from './Furniture.js';
 
 export const uid = (p = 'id') => p + '_' + Math.random().toString(36).slice(2, 10);
 export const clone = (o) => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
+// removes every link to Home Assistant from a copied object, however deep it sits (strings like "light.kitchen" become '',
+// lists of them lose those entries). Used when a floor is copied (1.18, like NeonPlan 3.5.2).
+const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/;
+export function stripEntities(o) {
+  if (Array.isArray(o)) return o.filter((x) => !(typeof x === 'string' && ENTITY_ID.test(x))).map(stripEntities);
+  if (o && typeof o === 'object') {
+    for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'string' && ENTITY_ID.test(v)) o[k] = ''; else if (v && typeof v === 'object') o[k] = stripEntities(v); }
+  }
+  return o;
+}
 
 export function polyArea(pts) {
   let a = 0;
@@ -239,6 +250,7 @@ export const FURNITURE = {
   pergola_roof: { name: 'Terrassendach', w: 4.0, d: 3.0, h: 2.6, group: 'Außen' },
   box: { name: 'Objekt (Box)', w: 0.6, d: 0.6, h: 0.8, group: 'Sonstiges' },
   robot_mower: { name: 'Mähroboter', w: 0.55, d: 0.7, h: 0.28, group: 'Außen', entity: 'lawn_mower' },
+  ...moreFurniture,
 };
 
 export const LAMP_KINDS = {
@@ -290,6 +302,14 @@ export function emptyDoc() {
   const p = demoPlan();
   const settings = defaultSettings();
   settings.addon = { director: { rules: [{ trigger: 'binary_sensor.tuerklingel', camera: 'camera.haustuer', label: 'Türklingel' }] } };
+  settings.statusChips = [
+    { kind: 'value', entity: 'sensor.aussentemperatur', name: 'Draußen' },
+    { kind: 'value', entity: 'sensor.pv_leistung', name: 'PV' },
+    { kind: 'control', entity: 'switch.kaffeemaschine', name: 'Kaffee' },
+    { kind: 'control', entity: 'lock.haustuer', name: 'Haustür' },
+    { kind: 'warn', entity: 'sensor.co2_buero', name: 'CO₂ Büro', op: '>', value: '900' },
+    { kind: 'warn', entity: 'binary_sensor.briefkasten', name: 'Post da', level: 'info', icon: '📬' },
+  ];
   settings.zoomStyle = 'homely';
   return { version: 1, activePlan: p.id, plans: [p], settings };
 }
@@ -334,6 +354,14 @@ export function planBounds(plan, floorId) {
   const pts = [];
   for (const r of plan.rooms) if ((!floorId || r.floorId === floorId) && !r.outdoor) pts.push(...r.points);
   return bounds(pts);
+}
+
+// the ground plate under the house (1.15): as big as the house or flat – its footprint plus a small margin, rounded corners.
+// margin: settings.groundMargin in m (0–10); without it 6 % of the longer side, 0,5–2 m (a 12 × 10 m flat gets 0,72 m)
+export function groundPlate(w, d, margin) {
+  const m = margin != null && margin !== '' && isFinite(+margin) ? Math.max(0, Math.min(10, +margin)) : Math.max(0.5, Math.min(2, Math.max(w, d) * 0.06));
+  const W = Math.max(1, w + 2 * m), D = Math.max(1, d + 2 * m);
+  return { w: W, d: D, r: Math.min(W, D) * 0.5 * Math.min(1, 0.15 + m / 4), margin: m };
 }
 
 // ---------------------------------------------------------------- demo house

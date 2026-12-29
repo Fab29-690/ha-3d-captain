@@ -1,4 +1,4 @@
-// Lighting from Light Captain: room panel, layers of the plan, scenes. BOARD=light CONNECT3=1 node test/tablet1231.mjs
+// Lighting from Light Captain: room panel, layers of the plan, scenes. BOARD=light node test/tablet1231.mjs
 import assert from 'node:assert/strict';
 export async function lighting(p,panel){
  const sheet=panel.locator('.tc-sheet'),shot=async name=>{await p.waitForTimeout(900);await p.screenshot({path:'test/'+name+'.png'})};

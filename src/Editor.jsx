@@ -1,13 +1,16 @@
 // Floor plan editor, laid out like the original: tool bar with menus on top, plan in the middle
 // (3D beside it on request), properties at the bottom.
+import { backdrop } from './backdrop.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { straightenPoints, FURNITURE, DEVICE_KINDS, OPENING_KINDS, GARDEN_KINDS, ROOF_TYPES, uid, clone, deriveWalls, nearestWall, pointInPoly, polyArea, polyLabelPoint, rectPts, bounds, sortedFloors, emptyPlan, distToSeg } from './model.js';
-import { STYLES } from './styles.js';
+import { straightenPoints, FURNITURE, DEVICE_KINDS, OPENING_KINDS, GARDEN_KINDS, ROOF_TYPES, uid, clone, stripEntities, deriveWalls, nearestWall, pointInPoly, polyArea, polyLabelPoint, rectPts, bounds, sortedFloors, emptyPlan, distToSeg } from './model.js';
+import { order } from './Furniture.js';
+import { STYLES, styleByKey } from './styles.js';
 import { ROOF_SHAPES, partFrame } from './roof3d.js';
 import View3D from './View3D.jsx';
 import WallView from './WallView.jsx';
 import { importFile, IMPORT_FORMATS } from './importers.js';
-import { hintFor, conePath, Opening, Library, EntityPick, Num, Props, ROOM_SETS, round, MATERIALS } from './editorParts.jsx';
+import { hintFor, conePath, Opening, Library, EntityPick, Num, Props, ROOM_SETS, round, MATERIALS, LookSettings, DesignPick } from './editorParts.jsx';
+import { GlassWalls, StyleEditor } from './layout.jsx';
 
 const DEG = 180 / Math.PI;
 const LISTS = { room: 'rooms', opening: 'openings', device: 'devices', furniture: 'furniture', garden: 'garden', wall: 'walls', roof: 'roofParts', dormer: 'dormers', rwin: 'roofWindows', void: 'voids' };
@@ -28,7 +31,8 @@ function ShiftFloor({ onShift }) {
   );
 }
 
-export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
+// look: settings and style of the tablet view, null when the panel shows the designs
+export default function Editor({ look, doc, setDoc, client, onClose, toast, store, onArrange, perf, onPerf }) {
   const plan = doc.plans.find((p) => p.id === doc.activePlan) || doc.plans[0];
   const floors = sortedFloors(plan);
   const [floorId, setFloorId] = useState(floors[0] && floors[0].id);
@@ -46,6 +50,8 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
   const [bottomTab, setBottomTab] = useState('floor');
   const [wallView, setWallView] = useState(null);
   const [showAll, setShowAll] = useState(false);
+  // small screens: the tool rows fold away so the drawing area gets the room (starts folded on phones)
+  const [toolsOpen, setToolsOpen] = useState(() => !(typeof window !== 'undefined' && window.innerWidth < 600));
   const [lengthsDlg, setLengthsDlg] = useState(false);
   const [cursor, setCursor] = useState(null);
   const [cardYaml, setCardYaml] = useState(null);
@@ -56,6 +62,24 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
   const past = useRef([]), future = useRef([]);
   const dragRef = useRef(null);
   const pointers = useRef(new Map());
+  // Space held: dragging always pans the plan, never moves the room or furniture under the pointer
+  const spaceRef = useRef(false);
+  const [spacePan, setSpacePan] = useState(false);
+  useEffect(() => {
+    const typing = (e) => ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable;
+    const down = (e) => { if (e.code === 'Space' && !typing(e)) { e.preventDefault(); if (!spaceRef.current) { spaceRef.current = true; setSpacePan(true); } } };
+    const up = (e) => { if (e.code === 'Space') { spaceRef.current = false; setSpacePan(false); } };
+    const blur = () => { spaceRef.current = false; setSpacePan(false); };
+    window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', blur);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', blur); };
+  }, []);
+  const onSpacePanDown = (e) => {
+    if (!spaceRef.current || e.button !== 0) return;
+    e.stopPropagation(); e.preventDefault();
+    pointers.current.set(e.pointerId, [e.clientX, e.clientY]);
+    svgRef.current.setPointerCapture(e.pointerId);
+    dragRef.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, view };
+  };
   const settings = doc.settings;
   const snap = settings.editorSnap !== false;
   const units = settings.units || 'm';
@@ -104,7 +128,8 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
     const s = Math.min((w - 80) / Math.max(2, b.maxX - b.minX), (h - 80) / Math.max(2, b.maxY - b.minY));
     setViewT({ s, ox: w / 2 - ((b.minX + b.maxX) / 2) * s, oy: h / 2 - ((b.minY + b.maxY) / 2) * s });
   };
-  useEffect(() => { setTimeout(() => fit(false), 30); }, [plan.id, floorId, wallView]);
+  // fit again once the layout has settled (phones, folded tools) – the first measure can be too early
+  useEffect(() => { const a = setTimeout(() => fit(false), 30), b = setTimeout(() => fit(false), 350); return () => { clearTimeout(a); clearTimeout(b); }; }, [plan.id, floorId, wallView, toolsOpen]);
   const fmtLen = (m) => (units === 'ft' ? (() => { const inch = Math.round(m * 39.3701); return Math.floor(inch / 12) + '′ ' + (inch % 12) + '″'; })() : m.toFixed(2) + ' m');
   const fmtArea = (a) => (units === 'ft' ? Math.round(a * 10.7639) + ' ft²' : a.toFixed(1) + ' m²');
 
@@ -410,16 +435,19 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
         if (!f) { const lvl = hf.level ?? p.floors.length; f = { id: uid('floor'), name: hf.name, level: lvl, elevation: lvl * 3, height: 2.6, haFloor: hf.floor_id }; p.floors.push(f); made++; } else f.haFloor = hf.floor_id;
         fmap[hf.floor_id] = f.id;
       }
-      const firstFloor = sortedFloors(p)[0].id; const perFloor = {};
+      const firstFloor = sortedFloors(p)[0].id; const perFloor = {}, origin = {};
+      // new rooms go to the origin of an empty floor, otherwise in a row below the rooms already there
+      const originOf = (fid) => { if (!origin[fid]) { const pts = p.rooms.filter((r) => r.floorId === fid).flatMap((r) => r.points); const bb = pts.length ? bounds(pts) : null; origin[fid] = bb ? [bb.minX, bb.maxY + 1] : [0, 0]; } return origin[fid]; };
       for (const a of client.areas) {
         if (p.rooms.some((r) => r.area === a.area_id)) continue;
         const fid = fmap[a.floor_id] || firstFloor;
         const i = (perFloor[fid] = (perFloor[fid] || 0) + 1) - 1;
-        const x = (i % 4) * 4.2, y = Math.floor(i / 4) * 4.2 + 12;
+        const o = originOf(fid), x = o[0] + (i % 4) * 4.2, y = o[1] + Math.floor(i / 4) * 4.2;
         p.rooms.push({ id: uid('room'), floorId: fid, name: a.name, area: a.area_id, points: rectPts(x, y, x + 4, y + 4), floorMat: 'wood' }); made++;
       }
     });
     toast(made ? made + ' Etagen/Räume aus Home Assistant angelegt – jetzt an die richtige Stelle ziehen.' : 'Alle HA-Etagen und Areas sind schon im Plan.');
+    if (made) setTimeout(() => fit(false), 60);
   };
   const cardForRoom = (room) => {
     const id = 'tpl_' + room.name.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '_').replace(/^_|_$/g, '');
@@ -443,8 +471,10 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
     update((p) => {
       p.floors.push(nf);
       const rid = new Map();
-      for (const r of p.rooms.filter((x) => x.floorId === floor.id)) { const n = { ...clone(r), id: uid('room'), floorId: nf.id, area: null, name: r.name }; delete n.temperatureEntity; delete n.humidityEntity; delete n.underfloorEntity; rid.set(r.id, n.id); p.rooms.push(n); }
-      const strip = (o) => { const n = clone(o); for (const k of ['entity', 'cover', 'lock', 'tiltEntity', 'motion', 'timeEntity', 'pulse']) if (k in n) n[k] = ''; return n; };
+      for (const r of p.rooms.filter((x) => x.floorId === floor.id)) { const n = stripEntities({ ...clone(r), id: uid('room'), floorId: nf.id, area: null, name: r.name }); delete n.temperatureEntity; delete n.humidityEntity; delete n.underfloorEntity; rid.set(r.id, n.id); p.rooms.push(n); }
+      // every link to Home Assistant goes, wherever it sits (entity, media player, screen camera, power sensor, conditions …):
+      // like NeonPlan 3.5.2, a copy must never keep a half link (a condition or a picture without its entity)
+      const strip = (o) => stripEntities(clone(o));
       for (const k of ['walls', 'openings', 'furniture', 'voids']) for (const o of p[k].filter((x) => x.floorId === floor.id)) p[k].push({ ...strip(o), id: uid(k), floorId: nf.id });
     });
     setFloorId(nf.id); toast('Etage kopiert – ohne Home-Assistant-Verknüpfungen.');
@@ -553,8 +583,13 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
   const pvPlans = useMemo(() => pv.plans.filter((p) => p.id === doc.activePlan), [pv, doc.activePlan]);
   const pvScene = useRef(null);
   const pvView = useMemo(() => ({ mode: 'house', floorId: floor && floor.id }), []);
-  const pvStyle = useMemo(() => ({ ...STYLES.neon, key: 'neon' }), []);
-  const pvSettings = useMemo(() => ({ ...doc.settings, showLabels: true, sunPath: false, quality: 'medium', roofInHouseView: true, explode: false, floorCards: false, badges: false, compass: false, zoomStyle: '' }), [doc.settings.showTemps]);
+  // the 3D beside the plan shows the house in its own design (chosen and edited right here, 1.15)
+  const pvStyle = useMemo(() => styleByKey(doc.settings || {}, (doc.settings || {}).style || 'neon') || { ...STYLES.neon, key: 'neon' }, [(doc.settings || {}).style, (doc.settings || {}).customStyles, (doc.settings || {}).accent]);
+  const [styleEdit, setStyleEdit] = useState(null);
+  const setAllSettings = (st) => setDoc((d) => ({ ...d, settings: typeof st === 'function' ? st(d.settings || {}) : st }));
+  const setStyle = (k) => setDoc((d) => ({ ...d, settings: { ...(d.settings || {}), style: k, autoStyle: false } }));
+  // beside the 2D plan the preview stays a movable 3D picture, also in the plan view
+  const pvSettings = useMemo(() => ({ ...(look ? { ...look.settings, tablet: look.settings.tablet === 'plan' ? 'day' : look.settings.tablet } : doc.settings), showLabels: true, sunPath: false, quality: 'medium', roofInHouseView: !look || doc.settings?.editorRoof === true, explode: false, floorCards: false, badges: false, compass: false, zoomStyle: '' }), [look ? look.settings : doc.settings, doc.settings?.editorRoof]);
 
   if (!floor) return null;
   const S = view.s;
@@ -583,8 +618,9 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
   const buildActive = ['rect', 'poly', 'wall', 'opening', 'stairs', 'void', 'roof', 'cross', 'dormer', 'rwin'].includes(tool);
 
   return (
-    <div className="np-editor fx-editor">
+    <div className={'np-editor fx-editor' + (toolsOpen ? '' : ' tools-closed')} onPointerDownCapture={(e) => { if (menu && !e.target.closest('.fx-rel')) setMenu(null); }}>
       <div className="np-etools">
+        <button className="fx-toolfold" title={toolsOpen ? 'Werkzeuge einklappen' : 'Werkzeuge zeigen'} onClick={() => setToolsOpen(!toolsOpen)}>{toolsOpen ? '🛠 ▴' : '🛠 ▾'}</button>
         <div className="fx-rel">
           <button onClick={() => setMenu(menu === 'floor' ? null : 'floor')}>Etage: {floor.name} ▾</button>
           {menu === 'floor' && <div className="fx-menu-pop">{[...floors].reverse().map((f) => <button key={f.id} className={f.id === floor.id ? 'sel' : ''} onClick={() => { setFloorId(f.id); setMenu(null); setSel([]); }}>{f.name}</button>)}<hr /><button onClick={() => { addFloor(false); setMenu(null); }}>＋ Etage darüber</button><button onClick={() => { addFloor(true); setMenu(null); }}>＋ Keller darunter</button></div>}
@@ -609,9 +645,11 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
         </div>
         <span className="np-coords">{cursor ? fmtLen(cursor[0]) + ' / ' + fmtLen(cursor[1]) : ''}</span>
         <div className="fx-rel">
-          <button onClick={() => setMenu(menu === 'cfg' ? null : 'cfg')} title="Plan-Einstellungen">⚙ ▾</button>
+          <button onClick={() => setMenu(menu === 'cfg' ? null : 'cfg')} title="Plan-Einstellungen, Bedienelemente anordnen">⚙ ▾</button>
           {menu === 'cfg' && (
             <div className="fx-menu-pop right">
+              {onArrange && <button className="fx-arrangebtn" title="Chips, Rundgang, Uhr, Designs, Zuhause, Anzeige … in der 3D-Ansicht mit der Maus verschieben" onClick={() => { setMenu(null); onArrange(); }}>⊹ Bedienelemente anordnen …</button>}
+              {onArrange && <hr />}
               <button onClick={() => { update((p) => { p.locked = !p.locked; }, false, true); setMenu(null); }}>{locked ? '🔓 Grundriss entsperren' : '🔒 Grundriss sperren'}</button>
               <button onClick={() => setSetting('editorSnap', !snap)}>{snap ? '☑' : '☐'} Einrasten</button>
               <button onClick={() => setSetting('units', units === 'm' ? 'ft' : 'm')}>Maße: {units === 'm' ? 'Meter → Fuß/Zoll' : 'Fuß/Zoll → Meter'}</button>
@@ -629,7 +667,7 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
           {wallView ? (
             <WallView plan={plan} floor={floor} wall={walls.find((w) => w.id === wallView.id) || wallView} update={update} snapshot={snapshot} units={units} onClose={() => setWallView(null)} />
           ) : (
-            <svg ref={svgRef} className={'np-svg tool-' + tool} onPointerDown={onBgDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDoubleClick={() => draft && draft.type === 'poly' && finishPoly()} onContextMenu={(e) => e.preventDefault()}>
+            <svg ref={svgRef} className={'np-svg tool-' + tool + (spacePan ? ' space-pan' : '')} onPointerDownCapture={onSpacePanDown} onPointerDown={onBgDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDoubleClick={() => draft && draft.type === 'poly' && finishPoly()} onContextMenu={(e) => e.preventDefault()}>
               <defs><pattern id="np-grid" width={gridStep * S} height={gridStep * S} patternUnits="userSpaceOnUse" x={view.ox} y={view.oy}><path d={`M ${gridStep * S} 0 L 0 0 0 ${gridStep * S}`} fill="none" stroke="rgba(0,229,255,0.09)" strokeWidth="1" /></pattern></defs>
               <rect width="100%" height="100%" fill="url(#np-grid)" />
               {showGarden && plan.garden.map((g) => (['hedge', 'fence'].includes(g.kind)
@@ -649,8 +687,8 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
               {onFloor(plan.voids).map((v) => <polygon key={v.id} points={ptsStr(v.points)} className={'np-void' + (isSel(v.id) ? ' sel' : '')} onPointerDown={(e) => startItemDrag(e, 'void', v.id)} onContextMenu={(e) => onCtx(e, 'void', v.id)} />)}
               {walls.map((w) => <line key={w.id} x1={tx(w.a[0])} y1={ty(w.a[1])} x2={tx(w.b[0])} y2={ty(w.b[1])} className={'np-w' + (w.exterior ? ' ext' : '') + (w.open ? ' open' : '') + (w.free ? ' free' : ' derived') + (isSel(w.id) ? ' sel' : '')} strokeWidth={Math.max(2, w.thickness * S)} onPointerDown={(e) => startItemDrag(e, w.free ? 'wall' : 'dwall', w.id)} onContextMenu={(e) => onCtx(e, w.free ? 'wall' : 'dwall', w.id)} />)}
               {onFloor(plan.openings).map((o) => <Opening key={o.id} o={o} S={S} tx={tx} ty={ty} sel={isSel(o.id)} onDown={(e) => startItemDrag(e, 'opening', o.id)} />)}
-              {onFloor(plan.furniture).map((f) => (
-                <g key={f.id} transform={`translate(${tx(f.x)},${ty(f.y)}) rotate(${(f.rot || 0) * DEG})`} className={'np-f' + (isSel(f.id) ? ' sel' : '') + (f.entity ? ' live' : '') + (f.fixed ? ' fixed' : '') + (f.showWhen ? ' seasonal' : '')} onPointerDown={(e) => startItemDrag(e, 'furniture', f.id)} onContextMenu={(e) => onCtx(e, 'furniture', f.id)}>
+              {order(onFloor(plan.furniture)).map((f) => (
+                <g key={f.id} data-kind={f.kind} transform={`translate(${tx(f.x)},${ty(f.y)}) rotate(${(f.rot || 0) * DEG})`} className={'np-f' + (isSel(f.id) ? ' sel' : '') + (f.entity ? ' live' : '') + (f.fixed ? ' fixed' : '') + (f.showWhen ? ' seasonal' : '')} onPointerDown={(e) => startItemDrag(e, 'furniture', f.id)} onContextMenu={(e) => onCtx(e, 'furniture', f.id)}>
                   <rect x={-f.w * S / 2} y={-f.d * S / 2} width={f.w * S} height={f.d * S} rx="2" />
                   <line x1={-f.w * S / 2 + 3} y1={f.d * S / 2 - 2} x2={f.w * S / 2 - 3} y2={f.d * S / 2 - 2} className="front" />
                   {S > 30 && <text y="4" textAnchor="middle" transform={`rotate(${-(f.rot || 0) * DEG})`}>{(FURNITURE[f.kind] || {}).name || f.label}</text>}
@@ -711,9 +749,11 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
         </div>
         {preview && !wallView && (
           <div className="np-epreview">
-            <View3D client={client} plans={pvPlans} activePlanId={doc.activePlan} settings={pvSettings} style={pvStyle} view={pvView} setView={() => {}} onRoom={() => {}} onCamera={() => {}} sceneRef={pvScene} compact />
+            <View3D client={client} plans={pvPlans} activePlanId={doc.activePlan} settings={pvSettings} style={look ? look.style : pvStyle} view={pvView} setView={() => {}} onRoom={() => {}} onCamera={() => {}} sceneRef={pvScene} compact />
+            {!look && <DesignPick compact settings={doc.settings} setStyle={setStyle} onEdit={setStyleEdit} />}
           </div>
         )}
+        {styleEdit && <div className="fx-estyle"><StyleEditor key={styleEdit} settings={doc.settings || {}} setSettings={setAllSettings} from={styleEdit} onClose={() => setStyleEdit(null)} /></div>}
       </div>
       <div className="fx-props">
         {sel.length > 1 ? (
@@ -770,12 +810,19 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
                     <label>Nord (°)<input type="number" value={plan.north || 0} onChange={(e) => update((p) => { p.north = +e.target.value; })} /></label>
                   </div>
                   <label>Fassadenfarbe<span className="np-inline"><input type="color" value={plan.facade || '#f4f4f2'} onChange={(e) => update((p) => { p.facade = e.target.value; })} /><button onClick={() => update((p) => { delete p.facade; })}>Stil</button></span></label>
+                  <GlassWalls settings={doc.settings || {}} set={(k, v) => setDoc((d) => ({ ...d, settings: { ...(d.settings || {}), [k]: v } }))} />
+                  <p className="np-hint">Glaswände: Außenwände zwischen dir und den Räumen werden durchsichtig (wie NextFloor). 100 % = wie im Design. Auch unter Anzeige einstellbar.</p>
                   <h4>Lage auf dem Grundstück</h4>
                   <div className="np-grid3">
                     <label>x (m)<input type="number" step="0.5" value={plan.site.x} onChange={(e) => update((p) => { p.site.x = +e.target.value; })} /></label>
                     <label>y (m)<input type="number" step="0.5" value={plan.site.y} onChange={(e) => update((p) => { p.site.y = +e.target.value; })} /></label>
                     <label>Drehung (°)<input type="number" step="5" value={plan.site.rot} onChange={(e) => update((p) => { p.site.rot = +e.target.value; })} /></label>
                   </div>
+                </div>
+                <div>
+                  {look && <p className="np-hint">Gilt für Dashboard-Karten. Hier richtet sich das Aussehen nach der Tablet-Ansicht.</p>}
+                  <DesignPick settings={doc.settings} setStyle={setStyle} onEdit={setStyleEdit} />
+                  <LookSettings perf={perf} onPerf={onPerf} settings={doc.settings || {}} set={(k, v) => setDoc((d) => { const st = { ...(d.settings || {}) }; if (v === undefined) delete st[k]; else st[k] = v; return { ...d, settings: st }; })} />
                 </div>
               </div>
             )}
@@ -811,7 +858,7 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
         onPickSet={(k) => { insertRoomSet(k); setLib(null); }}
         onClose={() => setLib(null)} />}
       {lengthsDlg && (
-        <div className="np-modal" onClick={() => setLengthsDlg(false)}>
+        <div className="np-modal" {...backdrop(() => setLengthsDlg(false))}>
           <form className="np-modal-box" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); roomFromLengths(e.target.elements.len.value); }}>
             <header><h2>📐 Raum nach Wandlängen</h2><button type="button" className="np-x" onClick={() => setLengthsDlg(false)}>✕</button></header>
             <p className="np-hint">Wandlängen in Metern im Uhrzeigersinn, getrennt durch Leerzeichen. Ecken sind 90°, sonst mit @ den Innenwinkel angeben: <code>4,5 3,2 2@135 1,4 …</code></p>
@@ -821,7 +868,7 @@ export default function Editor({ doc, setDoc, client, onClose, toast, store }) {
         </div>
       )}
       {cardYaml && (
-        <div className="np-modal" onClick={() => setCardYaml(null)}>
+        <div className="np-modal" {...backdrop(() => setCardYaml(null))}>
           <div className="np-modal-box" onClick={(e) => e.stopPropagation()}>
             <header><h2>🖥 Karte für {cardYaml.name}</h2><button className="np-x" onClick={() => setCardYaml(null)}>✕</button></header>
             <p className="np-hint">Die Vorlage „{cardYaml.id}“ ist gespeichert. Im Dashboard eine Karte „Manuell“ hinzufügen und diesen Text einsetzen – oder beim Hinzufügen die Karte „3D Captain“ wählen und dort die Vorlage. Änderst du die Vorlage später, folgt jedes Tablet sofort.</p>

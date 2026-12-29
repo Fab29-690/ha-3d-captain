@@ -27,7 +27,6 @@ from .const import (
 from .coordinator import Coordinator, ws_coordination
 from .connect3 import Connect, ws_connect3, ws_twin
 from .house import HouseMode, ws_house, ws_house_edit
-from .vendor import async_prepare_three
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.SELECT]
@@ -95,9 +94,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     data.house = HouseMode(hass, entry.entry_id)
     await data.house.async_load()
     hass.data[DOMAIN] = data
-
-    mode = await async_prepare_three(hass, FRONTEND_DIR)
-    _LOGGER.debug("3D Captain three.js mode: %s", mode)
 
     version = await hass.async_add_executor_job(_bundle_version)
     module_url = f"{URL_BASE}/fab3d.js?v={version}"

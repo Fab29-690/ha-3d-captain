@@ -1,4 +1,4 @@
-// House mode: choose, compare, leave it, edit. BOARD=house CONNECT3=1 node test/tablet1231.mjs
+// House mode: choose, compare, leave it, edit. BOARD=house node test/tablet1231.mjs
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 // Real symbols if @mdi/js is there, circles otherwise.

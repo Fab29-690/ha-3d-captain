@@ -1,7 +1,7 @@
 import {vendor} from './vendor.mjs';
 import {fixture,storeys} from './neutral.mjs';
 import fs from 'node:fs'; import { chromium } from 'playwright';
-const version=process.env.TABLET_VERSION||(process.env.CONNECT3?JSON.parse(fs.readFileSync('custom_components/fab3d/manifest.json')).version:'1.25.0');
+const version=JSON.parse(fs.readFileSync('custom_components/fab3d/manifest.json')).version;
 // CHROME_PATH lets you use an installed Chrome instead of `npx playwright install chromium`
 const launchOpts = (args) => ({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args });
 const b = await chromium.launch(launchOpts(['--no-sandbox', '--allow-file-access-from-files', ...(process.env.GPU ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : [])]));
@@ -21,7 +21,7 @@ await p.route('**/*',async r=>{
   return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
  }
  if(name==='/fab3d_static/version.json')return r.fulfill({json:{version}});
- if(name==='/ha-stub.js')return r.fulfill({path:(process.env.CONNECT3?'.':'release-'+version)+'/custom_components/fab3d/frontend/fab3d.js',contentType:'application/javascript'});
+ if(name==='/ha-stub.js')return r.fulfill({path:'custom_components/fab3d/frontend/fab3d.js',contentType:'application/javascript'});
  if(name.startsWith('/fab3d_static/vendor/'))return vendor(r,name);
  return r.fulfill({status:204});
 });
@@ -72,8 +72,8 @@ if(process.env.BOARD){await (await import('./board.mjs')).check(p,panel);console
 if(process.env.TWIN){await (await import('./twin-ui.mjs')).testTwin(p,panel); console.log(errs);await b.close();process.exit(errs.length?1:0)}
 if(process.env.MUSIC){await (await import('./music.mjs')).check(p,panel); console.log(errs);await b.close();process.exit(errs.length?1:0)}
 if(process.env.VISIBILITY){await (await import('./visibility.mjs')).check(p,panel); console.log(errs);await b.close();process.exit(errs.length?1:0)}
-if(['1.23.4','1.24.0','1.24.1','1.25.0','1.27.0','1.28.0','1.28.1','1.29.0','1.30.0','1.31.0','1.32.0','1.32.1','1.33.0','1.34.0','1.35.0','1.36.0','1.37.0','1.37.1','1.38.0','1.38.2','1.38.3','1.38.4','1.39.0','1.39.1','1.40.0'].includes(version)&&process.env.PHONE){await (await import('./phone.mjs')).check(p,panel); console.log(errs);await b.close();process.exit(errs.length?1:0)}
-if(version==='1.23.3'||['1.23.4','1.24.0','1.24.1','1.25.0','1.27.0','1.28.0','1.28.1','1.29.0','1.30.0','1.31.0','1.32.0','1.32.1','1.33.0','1.34.0','1.35.0','1.36.0','1.37.0','1.37.1','1.38.0','1.38.2','1.38.3','1.38.4','1.39.0','1.39.1','1.40.0'].includes(version)){
+if(process.env.PHONE){await (await import('./phone.mjs')).check(p,panel); console.log(errs);await b.close();process.exit(errs.length?1:0)}
+{
  const setCovers=async values=>p.evaluate(values=>{
   window.__store.doc.plans[0].openings.filter(o=>o.cover).forEach(({cover},i)=>{
    const pos=values[i%values.length];
@@ -106,7 +106,7 @@ await panel.locator('.tc-head button[aria-label="Menü"]').click();
 await panel.locator('.tc-sheet button',{hasText:/Captain Connect.*Testlauf/}).click();
 await panel.locator('.tc-group',{hasText:'Fahrpause'}).waitFor();
 await shot('status');
-if(version!=='1.23.1'){
+{
  await panel.getByText('Verlauf',{exact:true}).click();
  await panel.getByText('Steuerung neu gestartet',{exact:true}).waitFor();
  await shot('verlauf');
@@ -114,7 +114,7 @@ if(version!=='1.23.1'){
  if(await panel.locator('.tc-history article').count()!==14)throw Error('History pagination');
 }
 await p.keyboard.press('Escape');
-for(const [name,value] of [['Licht','1 an'],['Klima',['1.23.4','1.24.0','1.24.1','1.25.0','1.27.0','1.28.0','1.28.1','1.29.0','1.30.0','1.31.0','1.32.0','1.32.1','1.33.0','1.34.0','1.35.0','1.36.0','1.37.0','1.37.1','1.38.0','1.38.2','1.38.3','1.38.4','1.39.0','1.39.1','1.40.0'].includes(version)?'Soll 22°':'Ziel 22°'],['Rollläden','60 % offen']]){
+for(const [name,value] of [['Licht','1 an'],['Klima',true?'Soll 22°':'Ziel 22°'],['Rollläden','60 % offen']]){
  await panel.getByRole('button',{name,exact:true}).click();
  await panel.locator('.tc-device',{hasText:value}).waitFor();
  if(name==='Klima')await shot('klima');
@@ -179,7 +179,7 @@ await panel.locator('.tc-head button[aria-label="Menü"]').click();
 await panel.locator('.tc-sheet').getByRole('button',{name:/Verbundene Plugins/}).click()
 await panel.locator('.cc-dialog>div').filter({hasText:/Light Captain.*Geladen/}).first().waitFor(); await panel.getByText('Automatik im Hintergrund').click()
 await panel.getByLabel('Betrieb').waitFor()
-if(version!=='1.23.1'){
+{
  await panel.getByText('Entscheidungsprotokoll',{exact:true}).click();
  await panel.getByText('Fahrpause begonnen · 30 min',{exact:true}).waitFor();
  await panel.getByRole('combobox',{name:'Gruppe',exact:true}).selectOption('sleep');

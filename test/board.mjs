@@ -1,5 +1,5 @@
 // Calendar, widgets, header and extensions of the tablet view.
-// BOARD=use and BOARD=layout are independent and can run at the same time: BOARD=use CONNECT3=1 node test/tablet1231.mjs
+// BOARD=use and BOARD=layout are independent and can run at the same time: BOARD=use node test/tablet1231.mjs
 import assert from 'node:assert/strict';
 export async function check(p,panel){
  const shot=async name=>{await p.waitForTimeout(700);await p.screenshot({path:'test/'+name+'.png'})};

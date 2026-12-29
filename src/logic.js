@@ -1,8 +1,19 @@
 // Pure logic shared by the 3D view and the UI: what is on, what is wrong, which room.
+import { sensor as temperatureSensor, unit } from './climate.js';
 import { pointInPoly } from './model.js';
 
 export const domainOf = (eid) => (eid || '').split('.')[0];
 export const isOn = (s) => !!s && ['on', 'open', 'opening', 'playing', 'heat', 'cool', 'heat_cool', 'auto', 'cleaning', 'home', 'unlocked', 'buffering'].includes(s.state);
+// is the car / wallbox charging? read by whole words (1.18, like NeonPlan 3.5.1): "not_charging", "ready_to_charge" and
+// "charger_free" are no charging, "disconnected" / "unplugged" no plugged-in car. A plain switch or binary sensor: on = charging.
+const NOT_CHARGING = ['not', 'no', 'ready', 'free', 'disconnected', 'unplugged', 'idle', 'complete', 'completed', 'finished', 'stopped', 'paused', 'off', 'error', 'unavailable', 'unknown', 'nicht', 'bereit', 'fertig'];
+export function isCharging(s) {
+  if (!s) return false;
+  if (s.state === 'on') return true;
+  const words = String(s.state).toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+  if (words.some((w) => NOT_CHARGING.includes(w))) return false;
+  return words.some((w) => ['charging', 'lädt', 'laden', 'ladend', 'laedt'].includes(w));
+}
 export const unavailable = (s) => !s || s.state === 'unavailable' || s.state === 'unknown';
 
 const ALARM_CLASSES = { smoke: 'Rauch', gas: 'Gas', carbon_monoxide: 'CO', moisture: 'Wasser', safety: 'Sicherheit', problem: 'Problem', heat: 'Hitze', tamper: 'Sabotage' };
@@ -48,6 +59,7 @@ export function roomEntities(client, room) {
 }
 
 export function roomSensor(client, room, deviceClass) {
+  if (deviceClass === 'temperature') return temperatureSensor(client, room);
   const override = room[deviceClass + 'Entity'];
   if (override && client.states[override]) return client.states[override];
   for (const eid of roomEntities(client, room)) {
@@ -55,20 +67,18 @@ export function roomSensor(client, room, deviceClass) {
     const s = client.states[eid];
     if (s && !s.attributes.climate_entity && s.attributes.device_class === deviceClass && !isNaN(parseFloat(s.state))) return s;
   }
-  if (deviceClass === 'temperature') for (const eid of roomEntities(client, room)) {
-    if (!eid.startsWith('climate.')) continue;
-    const s = client.states[eid];
-    if (s && s.attributes.current_temperature != null) return { entity_id: eid, state: String(s.attributes.current_temperature), attributes: { unit_of_measurement: '°C', device_class: 'temperature' } };
-  }
   return null;
 }
 
 // all lights that influence a room: area lights + plan lights placed inside it
+// devices the user assigned to another room do not count here (Visibility.jsx)
+const assigned = (client, room, ids) => (client.belongs ? ids.filter((id) => client.belongs(id, room.area)) : ids);
+
 export function roomLights(client, plan, room) {
   const ids = new Set(roomEntities(client, room).filter((e) => e.startsWith('light.')));
   for (const d of plan.devices) if (d.floorId === room.floorId && domainOf(d.entity) === 'light' && pointInPoly([d.x, d.y], room.points)) ids.add(d.entity);
   for (const f of plan.furniture) if (f.floorId === room.floorId && domainOf(f.entity) === 'light' && pointInPoly([f.x, f.y], room.points)) ids.add(f.entity);
-  return [...ids];
+  return assigned(client, room, [...ids]);
 }
 
 export function roomTint(client, plan, room) {
@@ -133,7 +143,7 @@ export function computeAlerts(plans, client, opts = {}) {
     const mins = (Date.now() - Date.parse(s.last_changed || 0)) / 60000;
     if (mins < (o.watchMinutes ?? 15)) continue;
     if (out.some((x) => x.entity === o.entity)) continue;
-    out.push({ planId: plan.id, floorId: o.floorId, level: 'warn', entity: o.entity, kind: 'windowwatch', text: 'Fenster seit ' + Math.round(mins) + ' min offen bei ' + Math.round(outT) + ' °C: ' + client.name(o.entity) });
+    out.push({ planId: plan.id, floorId: o.floorId, level: 'warn', entity: o.entity, kind: 'windowwatch', text: 'Fenster seit ' + (mins < 120 ? Math.round(mins) + ' min' : mins < 2880 ? Math.round(mins / 60) + ' Stunden' : Math.round(mins / 1440) + ' Tagen') + ' offen bei ' + Math.round(outT) + ' °C: ' + client.name(o.entity) });
   }
   if (opts.powerEntity && client.states[opts.powerEntity]) { const ps = client.states[opts.powerEntity]; if (['off', 'unavailable', 'on_battery', 'OB'].includes(ps.state) || (ps.attributes.device_class === 'problem' && ps.state === 'on')) out.push({ level: 'alarm', entity: opts.powerEntity, kind: 'power', text: 'Stromausfall: ' + client.name(opts.powerEntity) }); }
   // power outage: a mains/power sensor reports off or a UPS runs on battery
@@ -171,7 +181,7 @@ export function formatState(client, eid) {
     return s.state === 'on' ? m[1] : m[0];
   }
   if (d === 'cover') return a.current_position != null ? a.current_position + ' % offen' : ({ open: 'offen', closed: 'zu', opening: 'öffnet', closing: 'schließt' }[s.state] || s.state);
-  if (d === 'climate') return (a.current_temperature != null ? a.current_temperature + ' °C' : '') + (a.temperature != null ? ' → ' + a.temperature + ' °C' : '') + (a.hvac_action === 'heating' ? ' 🔥' : '');
+  if (d === 'climate') return (a.current_temperature != null ? a.current_temperature + ' ' + unit(client, a) : '') + (a.temperature != null ? ' → ' + a.temperature + ' ' + unit(client, a) : '') + (a.hvac_action === 'heating' ? ' 🔥' : '');
   if (d === 'media_player') return s.state === 'playing' ? '▶ ' + (a.media_title || a.app_name || 'läuft') : ({ paused: 'Pause', off: 'aus', idle: 'bereit', on: 'an', standby: 'Standby' }[s.state] || s.state);
   if (d === 'light') return s.state === 'on' ? (a.brightness != null ? Math.round(a.brightness / 2.55) + ' %' : 'an') : 'aus';
   if (d === 'lock') return { locked: 'verriegelt', unlocked: 'offen', jammed: 'blockiert', locking: 'verriegelt…', unlocking: 'öffnet…' }[s.state] || s.state;
@@ -234,6 +244,71 @@ export function searchEntities(client, plans, q) {
   return res.slice(0, 30);
 }
 
+// ---- weather for the 3D view
+export const WEATHER_NAMES = { sunny: 'sonnig', 'clear-night': 'klare Nacht', cloudy: 'bewölkt', partlycloudy: 'teils bewölkt', rainy: 'Regen', pouring: 'Starkregen', lightning: 'Gewitter', 'lightning-rainy': 'Gewitter mit Regen', snowy: 'Schnee', 'snowy-rainy': 'Schneeregen', hail: 'Hagel', fog: 'Nebel', windy: 'windig', 'windy-variant': 'windig, bewölkt', exceptional: 'Unwetter' };
+// the linked entity, otherwise the home forecast (Met.no names it weather.forecast_home), otherwise the first one
+export function weatherEntity(client, settings) {
+  const linked = settings && settings.addon && settings.addon.weather && settings.addon.weather.entity;
+  if (linked && client.states[linked]) return linked;
+  const all = Object.keys(client.states).filter((e) => e.startsWith('weather.')).sort();
+  return all.find((e) => !['unknown', 'unavailable'].includes(client.states[e]?.state)) || null;
+}
+
+// PV power of the plant. An inverter's PV sensor that reads nothing or 0 while its strings deliver power
+// (a Deye via Solarman showed 0 W beside glowing fields) is replaced by the sum of the strings.
+// Strings: energy.pvStrings (comma separated) or, without it, the power sensors "PV1/PV2/String 1/MPPT 2 …" of the same device.
+export function pvStrings(client, e) {
+  if (!e) return [];
+  if (e.pvStrings) return String(e.pvStrings).split(/[\s,;]+/).filter((id) => id && client.states[id]);
+  if (!e.pv || !client.entitiesOfDevice) return [];
+  return client.entitiesOfDevice(e.pv).filter((id) => id.startsWith('sensor.') && (client.states[id].attributes || {}).device_class === 'power' && /(pv|string|mppt|dc)[ _-]?\d/i.test(id + ' ' + client.name(id)));
+}
+export function pvPower(client, e) {
+  const num = (id) => { const s = id && client.states[id]; const x = s ? parseFloat(s.state) : NaN; return isFinite(x) ? x : null; };
+  const main = num(e && e.pv);
+  if (main != null && main > 0) return { value: main, fromStrings: false, strings: [] };
+  const strings = pvStrings(client, e);
+  const sum = strings.reduce((a, id) => a + Math.max(0, num(id) || 0), 0);
+  if (sum > 0) return { value: sum, fromStrings: true, strings };
+  return { value: main || 0, fromStrings: false, strings };
+}
+
+// ---------------------------------------------------------------- heating
+// the thermostats of a room: climate entities of its HA area plus thermostats placed in the plan inside the room
+const HEAT_DOMAINS = ['climate', 'water_heater'];
+export function roomClimates(client, plan, room) {
+  const out = roomEntities(client, room).filter((e) => e.startsWith('climate.') && client.states[e]);
+  if (plan && room.points && room.points.length > 2) for (const o of [...(plan.devices || []), ...(plan.furniture || [])]) {
+    if (o.floorId !== room.floorId || !o.entity || !o.entity.startsWith('climate.') || !client.states[o.entity] || out.includes(o.entity)) continue;
+    if (pointInPoly([o.x || 0, o.y || 0], room.points)) out.push(o.entity);
+  }
+  return assigned(client, room, out);
+}
+// every thermostat of the house, by room: [{ title, plan, room, entities }], the ones in no room last ("Weitere")
+export function heatingGroups(client, plans) {
+  const seen = new Set(), groups = [];
+  for (const p of plans || []) for (const r of p.rooms || []) {
+    const list = roomClimates(client, p, r).filter((e) => !seen.has(e));
+    if (!list.length) continue;
+    list.forEach((e) => seen.add(e));
+    groups.push({ title: r.name, plan: p, room: r, entities: list });
+  }
+  const rest = Object.keys(client.states).filter((e) => HEAT_DOMAINS.includes(e.split('.')[0]) && !seen.has(e) && client.states[e].state !== 'unavailable').sort();
+  if (rest.length) groups.push({ title: 'Weitere', plan: null, room: null, entities: rest });
+  return groups;
+}
+// short text for a room's heating: target temperature, 🔥 while heating
+export function heatSummary(client, ids) {
+  const st = ids.map((e) => client.states[e]).filter(Boolean);
+  if (!st.length) return null;
+  const on = st.filter((s) => s.state !== 'off' && s.state !== 'unavailable');
+  const targets = on.map((s) => s.attributes.temperature).filter((t) => t != null && isFinite(+t)).map(Number);
+  const heating = st.some((s) => s.attributes.hvac_action === 'heating');
+  const t = targets.length ? Math.round((targets.reduce((a, b) => a + b, 0) / targets.length) * 10) / 10 : null;
+  return { heating, off: !on.length, target: t, text: on.length ? (t != null ? t.toLocaleString('de-DE') + '°' : 'an') : 'aus' };
+}
+
+// what a room shows about heating and shutters
 export function captainStatus(client, room) {
   const covers = [];
   let heating = false;

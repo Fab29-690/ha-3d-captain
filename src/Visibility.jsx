@@ -110,7 +110,7 @@ export function Manager({client:c,doc,setDoc,close}){
  const options=[...areas].map(([key,label])=><option key={key} value={key}>{label}</option>);
  const placed=new Set(doc.plans.flatMap(x=>[...x.devices,...x.furniture].map(d=>d.entity)));
  return <aside className="np-panel cv-panel">
-  <header><h2>Geräte & Entitäten</h2><button onClick={close}>Abbrechen</button></header>
+  <header><h2>Geräte & Entitäten</h2><button className="np-x" aria-label="Abbrechen" onClick={close}>✕</button></header>
   <small>Gilt für alle Anzeigen dieses 3D-Captain-Projekts. Home Assistant bleibt unverändert.</small>
   <label>Auswahlmodus<select value={p.mode||'auto'} onChange={e=>patch({mode:e.target.value})}><option value="auto">Automatisch</option><option value="smart">Intelligent</option><option value="manual">Manuell</option></select></label>
   <small>{{auto:'Übernimmt die regulären Entitäten aus Home Assistant.',smart:'Filtert Diagnosewerte und technische Entitäten nach Kategorie und Name.',manual:'Zeigt nur ausdrücklich ausgewählte Entitäten.'}[p.mode||'auto']} Einzelne Vorgaben bleiben beim Wechsel erhalten.</small>

@@ -1,0 +1,55 @@
+/* Captain Connect, light and dark, and the Captain view in the top bar */
+.fx-top .cc-trigger, .cc-dialog button { display:inline-flex; align-items:center; gap:5px; background:#162b43; color:#e3f7ff; border:1px solid #39617b; border-radius:18px; padding:7px 10px; cursor:pointer; font:600 13px system-ui; }
+.fx-top .cc-dialog { margin:auto; box-sizing:border-box; width:min(390px,92vw); padding:22px; background:#0d1528; color:#eff6ff; border:1px solid #34516d; border-radius:20px; font:14px/1.5 system-ui; text-align:left; white-space:normal; }
+.cc-dialog::backdrop { background:#020719a8; }
+.cc-dialog div { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid #253650; }
+.cc-dialog strong { font-size:19px; }
+.cc-dialog p { margin:14px 0; color:#b3c6de; font-size:13px; }
+@media(max-width:700px){.fx-top:has(.cc-trigger){gap:4px;padding-inline:5px}
+.fx-top .cc-trigger{padding:6px}
+.cc-trigger svg{display:none}}
+.cc-rooms { display:grid; gap:12px; margin-top:18px; }
+.cc-rooms select { display:block; width:100%; min-width:0; margin-top:5px; background:#172a40; color:#f1faff; border:1px solid #39617b; border-radius:9px; padding:9px; }
+.cc-rooms section, .cc-rooms label { min-width:0; }
+.cc-rooms article { display:grid; gap:4px; background:#162339; padding:10px; border-radius:10px; margin:8px 0; overflow-wrap:anywhere; }
+.cc-rooms small { display:block; color:#b3c6de; }
+.cc-rooms article span { color:#65ebbb; }
+.cc-dialog .cc-rooms p { margin:0; }
+.cc-dialog .cc-rooms strong { font-size:15px; }
+.cc-dialog .cc-rooms button { justify-self:start; }
+
+/* Captain appearance, independent of the selected 3D materials. */
+.np-app.cc-dark { color-scheme:dark; --bg:#141619; --panel:#1f2226; --text:#eceef1; --dim:#adb5bf; --line:#42474d; --ok:#65dfb3; --warn:#ffc573; }
+.np-app.cc-light { color-scheme:light; --bg:#eef0f2; --panel:#fff; --text:#1e2226; --dim:#57606b; --line:#d3d8de; --ok:#087253; --warn:#945005; }
+.np-app:is(.cc-dark,.cc-light) { color:var(--text); background:var(--bg); }
+.np-app .cc-heat { display:inline-block; padding:1px 5px; background:#ffbe80; color:#612700; border-radius:8px; font-style:normal; font-weight:700; }
+.np-app .cc-shades { display:block; font-size:11px; line-height:1.45; color:inherit; }
+.np-app.captain-view .np-room-label { padding:5px 10px; border-radius:10px; text-align:center; }
+@media(max-width:980px) { .np-app .fx-top { gap:5px; padding-inline:7px; } .np-app .fx-tabs button { padding:6px; } .np-app .fx-ver { display:none; } }
+
+.np-app .cc-plan-menu { top:50px; left:min(12%,max(0px,100% - 230px)); max-height:65%; overflow:auto; }
+.fx-narrow .np-app .fx-top { padding-left:52px; }
+.cc-rooms .cc-cooperate { display:grid; gap:9px; padding:14px; background:var(--bg); border:1px solid var(--line); border-radius:14px; }
+.cc-cooperate button { white-space:normal; }
+.cc-auto { border:1px solid var(--line); padding:12px; border-radius:12px; margin-block:14px; }
+.cc-auto summary { cursor:pointer; font-weight:650; padding:5px 0; }
+.cc-auto fieldset { display:grid; gap:12px; min-width:0; border:0; margin:0; padding:10px 0; }
+.cc-auto label { display:block; margin-top:5px; overflow-wrap:anywhere; }
+.cc-auto select, .cc-auto input[type=number] { width:100%; margin-top:4px; }
+.cc-auto small { color:var(--dim); }
+.cc-auto details { border-top:1px solid var(--line); padding-top:5px; }
+.cc-auto input[type=checkbox] { margin-right:7px; accent-color:var(--accent); }
+
+.cc-dark .fx-top{background:#1f2226!important;color:#eceef1}
+.cc-light .fx-top{background:white!important;color:#1e2226}
+.cc-theme{width:94px}
+.cc-light .cc-dialog,.cc-light .cc-rooms article,.cc-light .cc-rooms select,.cc-light .cc-dialog button{background:#fff;color:#1e2226}
+.cc-light .cc-dialog :is(p,small){color:#57606b}
+.cc-dark .cc-dialog,.cc-dark .cc-rooms article{background:#1f2226;color:#eceef1}
+.cc-shades{display:block}
+.captain-toggle[aria-pressed=true]{outline:2px solid currentColor}
+.fx-top:has(.cc-theme){gap:5px}
+@media(max-width:950px){.fx-top:has(.cc-theme){overflow-x:auto;scrollbar-width:thin}
+.fx-top:has(.cc-theme)>*{flex-shrink:0}
+.fx-top:has(.cc-theme):has(.fx-pop){overflow:visible}}
+.tc-history article{padding:12px 10px;border-bottom:1px solid var(--line);line-height:1.45}.tc-history article small{display:block;color:var(--dim);margin-bottom:4px}.tc-history article[data-restart=true]{border-left:3px solid #d69a4c;background:#d69a4c15}

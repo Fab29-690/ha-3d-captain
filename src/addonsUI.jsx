@@ -1,17 +1,22 @@
+import { backdrop } from './backdrop.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presenceTrackers, trackerArea, SEASONS, activeSeason } from './presence.js';
-import { MODULES, daysUntil, remaining } from './addons3d.js';
-import { domainOf, formatState, isOn, roomEntities } from './logic.js';
+import { MODULES, remaining } from './addons3d.js';
+import { formatState, roomEntities, pvPower } from './logic.js';
 import { EntityControl } from './ui.jsx';
+import { isCar } from './Furniture.js';
+import { List as HouseholdList, running, sort } from './Household.jsx';
+import { modules as tabletModules } from './Settings.jsx';
 import { EntityPick } from './editorParts.jsx';
 import { SnapshotClient, energyBalance } from './ha.js';
+import { pointInPoly } from './model.js';
 
 export const modOn = (settings, k) => (settings.modules || {})[k] !== false;
 
 // ---------------------------------------------------------------- menu
 export function ModulesMenu({ settings, onOpen, onClose }) {
   const ref = useRef();
-  useEffect(() => { const h = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose(); }; setTimeout(() => window.addEventListener('pointerdown', h), 0); return () => window.removeEventListener('pointerdown', h); }, []);
+  useEffect(() => { const h = (e) => { if (ref.current && !(e.composedPath ? e.composedPath() : [e.target]).includes(ref.current)) onClose(); }; setTimeout(() => window.addEventListener('pointerdown', h), 0); return () => window.removeEventListener('pointerdown', h); }, []);
   const items = [
     ['camwall', '🎥 Kamerawand', 'cockpit'], ['energy', '⚡ Energie', 'energy'], ['sound', '🎵 Sound & Kino', 'sound'], ['car', '🚗 Auto', 'car'],
     ['timetravel', '⏪ Zeitreise', 'timetravel'], ['household', '🧺 Haushalt', 'household'], ['heat', '♨️ Wärme', 'heat'], ['modules', '🧩 Module einstellen', null],
@@ -20,15 +25,26 @@ export function ModulesMenu({ settings, onOpen, onClose }) {
 }
 
 // ---------------------------------------------------------------- camera cockpit
-export function CameraWall({ client, getCameras, onLook, onClose }) {
+// one camera picture: live MJPEG stream where Home Assistant offers it, otherwise a snapshot every few seconds
+export function CamImage({ client, eid, t }) {
+  const [still, setStill] = useState(false);
+  const s = client.states[eid]; const pic = s && s.attributes.entity_picture;
+  if (!pic) return <div className="np-cam-demo"><div className="scan" /><span>{client.demo ? 'Demo: hier erscheint das Live-Bild' : client.name(eid)}</span></div>;
+  const live = !still && pic.includes('/api/camera_proxy/') ? client.imageUrl(pic.replace('/api/camera_proxy/', '/api/camera_proxy_stream/')) : null;
+  return live ? <img src={live} alt="" onError={() => setStill(true)} /> : <img src={client.imageUrl(pic) + (pic.includes('?') ? '&' : '?') + '_t=' + t} alt="" />;
+}
+
+export function CameraWall({ client, getCameras, onLook, onClose, placedOnly, title }) {
   const [t, setT] = useState(Date.now());
   const [cameras, setCameras] = useState(() => getCameras());
   useEffect(() => { const first = setTimeout(() => setCameras(getCameras()), 400); const i = setInterval(() => { setT(Date.now()); setCameras(getCameras()); }, 3000); return () => { clearTimeout(first); clearInterval(i); }; }, []);
-  const all = [...new Set([...cameras.map((c) => c.entity), ...Object.keys(client.states).filter((e) => e.startsWith('camera.'))])];
+  const placed = [...new Set(cameras.map((c) => c.entity).filter(Boolean))];
+  // from the display menu: only the cameras linked in the plan (no weather radar, robot maps …); none linked yet = all
+  const all = placedOnly && placed.length ? placed : [...new Set([...placed, ...Object.keys(client.states).filter((e) => e.startsWith('camera.'))])];
   return (
-    <div className="np-modal" onClick={onClose}>
-      <div className="np-modal-box np-camwall" onClick={(e) => e.stopPropagation()}>
-        <header><h2>🎥 Kamerawand</h2><button className="np-x" onClick={onClose}>✕</button></header>
+    <div className="np-modal" {...backdrop(onClose)}>
+      <div className={'np-modal-box np-camwall' + (all.length === 1 ? ' one' : '')} onClick={(e) => e.stopPropagation()}>
+        <header><h2>{title || '🎥 Kamerawand'}</h2><button className="np-x" onClick={onClose}>✕</button></header>
         <div className="np-camgrid">
           {all.map((eid) => {
             const s = client.states[eid]; const pic = s && s.attributes.entity_picture;
@@ -36,12 +52,13 @@ export function CameraWall({ client, getCameras, onLook, onClose }) {
             const motion = dev && dev.motion && client.states[dev.motion] && client.states[dev.motion].state === 'on';
             return (
               <figure key={eid} className={motion ? 'motion' : ''}>
-                {pic ? <img src={client.imageUrl(pic) + (pic.includes('?') ? '&' : '?') + '_t=' + t} alt="" /> : <div className="np-cam-demo"><div className="scan" /><span>{client.name(eid)}</span></div>}
+                <CamImage client={client} eid={eid} t={t} />
                 <figcaption>{motion && '🔴 '}{client.name(eid)}{dev && <button onClick={() => { onLook(dev); onClose(); }}>👁 Durchschauen</button>}</figcaption>
               </figure>
             );
           })}
           {!all.length && <p className="np-empty">Keine Kameras gefunden.</p>}
+          {placedOnly && !placed.length && all.length > 0 && <p className="np-hint">Noch keine Kamera im Plan – hier stehen alle aus Home Assistant. Im Editor eine Kamera setzen, dann erscheinen nur deine.</p>}
         </div>
       </div>
     </div>
@@ -61,6 +78,72 @@ export function LookOverlay({ client, cam, onExit, auto }) {
 }
 
 // live director: doorbell / motion / finished appliances fly the tablet there
+// ---------------------------------------------------------------- Klang & Kino: the music follows you
+// A Music Assistant player that plays moves its queue to a speaker in the room you walk into
+// (your tracker from the live presence, or the last room with motion). Off until switched on.
+export function isMusicAssistant(client, e) {
+  const s = client.states[e], reg = client._entityReg && client._entityReg[e];
+  return !!s && e.startsWith('media_player.') && (s.attributes.mass_player_type != null || s.attributes.mass_player_id != null || (reg && reg.platform === 'music_assistant'));
+}
+export function followTarget(client, plans, room, source) {
+  if (!room) return null;
+  const inRoom = roomEntities(client, room).filter((e) => isMusicAssistant(client, e));
+  for (const p of plans) for (const o of [...(p.furniture || []), ...(p.devices || [])]) {
+    if (o.floorId !== room.floorId || !room.points || !(o.entity || o.media)) continue;
+    const e = o.media && o.media !== 'none' ? o.media : o.entity;
+    if (isMusicAssistant(client, e) && !inRoom.includes(e) && p.rooms.includes(room)) {
+      // a speaker placed in the room in the plan counts too
+      const inside = room.points.length > 2 && pointInPoly([o.x, o.y], room.points);
+      if (inside) inRoom.push(e);
+    }
+  }
+  return inRoom.find((e) => e !== source && client.states[e].state !== 'unavailable') || null;
+}
+export function useMusicFollow({ client, settings, plans, sceneRef, toast }) {
+  const st = useRef({ room: null, since: 0, last: 0, prev: {} });
+  useEffect(() => {
+    const f = (settings.addon && settings.addon.sound && settings.addon.sound.follow) || {};
+    if (!client || client.snapshot || client.demo || !modOn(settings, 'sound') || !f.on) return;
+    const roomOf = () => {
+      if (f.tracker) {
+        const t = presenceTrackers(client, (settings.addon && settings.addon.presence) || {}).find((x) => x.id === f.tracker);
+        const where = t && trackerArea(client, t); if (!where) return null;
+        for (const p of plans) { const r = p.rooms.find((x) => (where.areaId && x.area === where.areaId) || String(x.name).toLowerCase() === String(where.label).toLowerCase()); if (r) return r; }
+        return null;
+      }
+      // the last room in which motion started
+      for (const p of plans) for (const r of p.rooms) for (const e of roomEntities(client, r)) {
+        const s = client.states[e];
+        if (!e.startsWith('binary_sensor.') || !s || !['motion', 'occupancy', 'presence'].includes(s.attributes.device_class)) continue;
+        const was = st.current.prev[e]; st.current.prev[e] = s.state;
+        if (was === 'off' && s.state === 'on') st.current.motionRoom = r;
+      }
+      return st.current.motionRoom || null;
+    };
+    const check = () => {
+      const r = roomOf(), S = st.current, now = Date.now();
+      if (!r) return;
+      if (r !== S.room) { S.room = r; S.since = now; return; }
+      if (now - S.since < 6000 || now - S.last < 20000) return; // stay a moment, at most every 20 s
+      const source = Object.keys(client.states).find((e) => isMusicAssistant(client, e) && client.states[e].state === 'playing');
+      if (!source) return;
+      const sourceRoom = plans.flatMap((p) => p.rooms).find((x) => roomEntities(client, x).includes(source));
+      if (sourceRoom === r) return;
+      const target = followTarget(client, plans, r, source);
+      if (!target) return;
+      S.last = now;
+      client.callService('music_assistant', 'transfer_queue', { source_player: source, auto_play: true }, { entity_id: target }).then(() => {
+        const sc = sceneRef.current; if (sc && sc.addons) sc.addons.flyNotes(source, target);
+        toast && toast('🎵 Musik folgt dir: ' + client.name(target));
+      }).catch(() => {});
+    };
+    const t = setInterval(check, 3000);
+    check();
+    const off = client.on(check);
+    return () => { clearInterval(t); off(); };
+  }, [client, settings, plans]);
+}
+
 export function useDirector({ client, settings, plans, sceneRef, onLook, onFocus, toast }) {
   const prev = useRef({});
   useEffect(() => {
@@ -82,11 +165,10 @@ export function useDirector({ client, settings, plans, sceneRef, onLook, onFocus
         if (cam) { onLook(cam, r.label || client.name(r.trigger)); toast((r.label || 'Ereignis') + ': ' + client.name(r.trigger)); }
       }
       if (d.appliances !== false) for (const p of plans) for (const f of p.furniture) {
-        if (!['washer', 'dryer', 'dishwasher'].includes(f.kind) || !f.entity || domainOf(f.entity) !== 'sensor') continue;
-        const v = parseFloat((client.states[f.entity] || {}).state);
-        const was = prev.current['run:' + f.id]; const run = v > (f.threshold ?? 5);
+        if (!['washer', 'dryer', 'dishwasher'].includes(f.kind) || !f.entity) continue;
+        const was = prev.current['run:' + f.id], run = running(client, f, was);
         prev.current['run:' + f.id] = run;
-        if (was === true && !run) { onFocus(p.id, f.entity); toast('✅ ' + ({ washer: 'Waschmaschine', dryer: 'Trockner', dishwasher: 'Spülmaschine' }[f.kind]) + ' ist fertig'); }
+        if (was === true && run === false) { if (!sceneRef.current?.settings?.tablet) onFocus(p.id, f.entity); toast('✅ ' + ({ washer: 'Waschmaschine', dryer: 'Trockner', dishwasher: 'Spülmaschine' }[f.kind]) + ' ist fertig'); }
       }
     };
     check();
@@ -95,12 +177,26 @@ export function useDirector({ client, settings, plans, sceneRef, onLook, onFocus
 }
 
 // ---------------------------------------------------------------- energy
+// step sum of several numeric histories ([[ms, value] …]) – the strings of a PV plant
+export function sumSeries(list) {
+  const ts = [...new Set(list.flatMap((l) => l.map((p) => p[0])))].sort((a, b) => a - b);
+  const idx = list.map(() => 0), last = list.map(() => 0);
+  return ts.map((t) => { list.forEach((l, i) => { while (idx[i] < l.length && l[idx[i]][0] <= t) last[i] = Math.max(0, l[idx[i]++][1]); }); return [t, last.reduce((a, b) => a + b, 0)]; });
+}
+// today's PV curve: the inverter's, unless it stayed at 0 while the strings delivered
+function pvSeries(hist, pvId) {
+  const own = pvId && hist[pvId], str = hist.__strings;
+  if (str && str.length > 1 && (!own || own.length < 2 || !own.some((p) => p[1] > 0)) && str.some((p) => p[1] > 0)) return '__strings';
+  return pvId;
+}
 export function EnergyPanel({ client, sceneRef, onClose }) {
   const sc = sceneRef.current; const e = (sc && sc.addons.energy) || {};
   const [hist, setHist] = useState({});
-  useEffect(() => { const ids = [e.pv, e.home, e.grid, e.battery].filter(Boolean); if (ids.length && client.history) client.history(ids, 24).then(setHist).catch(() => {}); }, [e.pv, e.home]);
+  const pvr = pvPower(client, e);
+  const strKey = pvr.strings.join(',');
+  useEffect(() => { const ids = [e.pv, e.home, e.grid, e.battery, ...pvr.strings].filter(Boolean); if (ids.length && client.history) client.history(ids, 24).then((h) => setHist(pvr.strings.length ? { ...h, __strings: sumSeries(pvr.strings.map((id) => h[id] || [])) } : h)).catch(() => {}); }, [e.pv, e.home, strKey]);
   const v = (id) => (id && client.states[id] ? parseFloat(client.states[id].state) || 0 : null);
-  const pv = v(e.pv), grid = v(e.grid), bat = v(e.battery), home = v(e.home) ?? Math.max(0, (pv || 0) + (grid || 0) - (bat || 0));
+  const pv = e.pv || pvr.strings.length ? pvr.value : null, grid = v(e.grid), bat = v(e.battery), home = v(e.home) ?? Math.max(0, (pv || 0) + (grid || 0) - (bat || 0));
   const self = home > 0 ? Math.max(0, Math.min(100, Math.round((1 - Math.max(0, grid || 0) / home) * 100))) : 100;
   const W = (x) => (x == null ? '–' : Math.round(Math.abs(x)).toLocaleString('de-DE') + ' W');
   return (
@@ -112,9 +208,9 @@ export function EnergyPanel({ client, sceneRef, onClose }) {
         <div className="bat">🔋<b>{W(bat)}</b><small>{bat > 15 ? 'lädt' : bat < -15 ? 'entlädt' : 'Speicher'}{e.batterySoc ? ' · ' + formatState(client, e.batterySoc) : ''}</small></div>
         <div className="grid">⚡<b>{W(grid)}</b><small>{grid > 15 ? 'Bezug' : grid < -15 ? 'Einspeisung' : 'Netz'}</small></div>
       </div>
-      {[[e.pv, 'PV heute', '#ffd60a'], [e.home, 'Verbrauch heute', '#00e5ff'], [e.grid, 'Netz heute', '#ff3fd8']].map(([id, l, c]) => id && hist[id] && hist[id].length > 1 && <MiniChart key={id} title={l} points={hist[id]} color={c} unit=" W" />)}
+      {[[pvSeries(hist, e.pv), 'PV heute', '#ffd60a'], [e.home, 'Verbrauch heute', '#00e5ff'], [e.grid, 'Netz heute', '#ff3fd8']].map(([id, l, c]) => id && hist[id] && hist[id].length > 1 && <MiniChart key={id} title={l} points={hist[id]} color={c} unit=" W" />)}
       <TodayBalance sc={sc} />
-      {!e.pv && !e.grid && <p className="np-hint">Keine Leistungs-Sensoren erkannt. Lege sie unter 🧩 Module → Energie Pro fest.</p>}
+      {!e.pv && !e.grid && <p className="np-hint">Keine Leistungs-Sensoren erkannt. Lege sie in den Einstellungen fest, unter Erweiterungen → Energie Pro fest.</p>}
     </aside>
   );
 }
@@ -188,7 +284,8 @@ export function SoundPanel({ client, settings, onClose }) {
 
 // ---------------------------------------------------------------- car
 export function CarPanel({ client, settings, plans, onClose }) {
-  const carF = plans.flatMap((p) => p.furniture).find((f) => f.kind === 'car') || {};
+  const cars = plans.flatMap((p) => p.furniture || []).filter((f) => isCar(f.kind));
+  const carF = cars.find((f) => f.car || f.entity) || cars[0] || {};
   const car = { ...((settings.addon && settings.addon.car) || {}), ...(carF.car || {}) };
   const tracker = car.tracker || carF.entity;
   const ids = [tracker, car.soc, car.range, car.charging, car.lock, car.climate, ...(car.extra || [])].filter((e) => e && client.states[e]);
@@ -198,7 +295,7 @@ export function CarPanel({ client, settings, plans, onClose }) {
       <header><div><h2>🚗 {tracker ? client.name(tracker) : 'Auto'}</h2><div className="np-sub">{tracker && <span>{formatState(client, tracker)}</span>}</div></div><button className="np-x" onClick={onClose}>✕</button></header>
       {!isNaN(soc) && <div className="np-soc"><i style={{ width: soc + '%' }} /><b>{Math.round(soc)} %</b></div>}
       <div className="np-list">{ids.map((e) => <EntityControl key={e} client={client} eid={e} />)}</div>
-      {!ids.length && <p className="np-hint">Lege unter 🧩 Module → Auto Pro die Entitäten deines Autos fest.</p>}
+      {!ids.length && <p className="np-hint">Lege in den Einstellungen unter Erweiterungen → Auto Pro die Entitäten deines Autos fest.</p>}
     </aside>
   );
 }
@@ -206,17 +303,12 @@ export function CarPanel({ client, settings, plans, onClose }) {
 // ---------------------------------------------------------------- household
 export function HouseholdPanel({ client, plans, onClose }) {
   const items = plans.flatMap((p) => p.furniture);
-  const bins = items.filter((f) => f.kind === 'bin' && f.entity).map((f) => ({ f, d: daysUntil((client.states[f.entity] || {}).state) })).sort((a, b) => (a.d ?? 99) - (b.d ?? 99));
   const plants = items.filter((f) => f.kind === 'plant' && f.entity);
-  const timers = items.filter((f) => f.timeEntity && client.states[f.timeEntity]);
-  const mail = items.filter((f) => f.kind === 'mailbox' && f.entity);
+  const timers = items.filter((f) => f.timeEntity && client.states[f.timeEntity] && !sort(f.kind));
   return (
     <aside className="np-panel">
       <header><div><h2>🧺 Haushalt</h2></div><button className="np-x" onClick={onClose}>✕</button></header>
-      <h3>Müll</h3>
-      <div className="np-list">{bins.map(({ f, d }) => <div key={f.id} className="np-row"><span className="np-ico" style={{ color: f.color }}>🗑</span><span className="np-name">{f.label || client.name(f.entity)}</span><span className="np-val">{d == null ? formatState(client, f.entity) : d <= 0 ? 'heute' : d === 1 ? 'morgen' : 'in ' + d + ' Tagen'}</span></div>)}{!bins.length && <p className="np-empty">Mülltonnen im Editor mit einem Abhol-Sensor verknüpfen.</p>}</div>
-      <h3>Post</h3>
-      <div className="np-list">{mail.map((f) => <div key={f.id} className={'np-row' + (isOn(client.states[f.entity]) ? ' on' : '')}><span className="np-ico">📬</span><span className="np-name">{client.name(f.entity)}</span><span className="np-val">{isOn(client.states[f.entity]) ? 'Post ist da' : 'leer'}</span></div>)}{!mail.length && <p className="np-empty">Briefkasten im Editor setzen und mit einem Sensor verknüpfen.</p>}</div>
+      <HouseholdList client={client} plans={plans} />
       <h3>Pflanzen</h3>
       <div className="np-list">{plants.map((f) => { const v = parseFloat((client.states[f.entity] || {}).state); const thirsty = v < (f.threshold ?? 20); return <div key={f.id} className={'np-row' + (thirsty ? ' warn' : '')}><span className="np-ico">{thirsty ? '🥀' : '🪴'}</span><span className="np-name">{f.label || client.name(f.entity)}</span><span className="np-val">{formatState(client, f.entity)}{thirsty ? ' · gießen!' : ''}</span></div>; })}{!plants.length && <p className="np-empty">Pflanzen im Editor mit einem Feuchte-Sensor verknüpfen.</p>}</div>
       <h3>Restlaufzeiten</h3>
@@ -245,7 +337,7 @@ export function HeatPanel({ client, settings, plans, onClose }) {
       <div className="np-list">{ids.map((e) => <EntityControl key={e} client={client} eid={e} />)}</div>
       <h3>Heizkreise</h3>
       <div className="np-list">{climates.map((e) => <EntityControl key={e} client={client} eid={e} />)}</div>
-      {!ids.length && <p className="np-hint">Wärmepumpe im Editor setzen (Technik → Wärmepumpe) und unter 🧩 Module → Wärme Pro die Sensoren eintragen. Für Fußbodenheizung im Raum „Fußbodenheizung“ anhaken.</p>}
+      {!ids.length && <p className="np-hint">Wärmepumpe im Editor setzen (Technik → Wärmepumpe) und in den Einstellungen unter Erweiterungen → Wärme Pro die Sensoren eintragen. Für Fußbodenheizung im Raum „Fußbodenheizung“ anhaken.</p>}
     </aside>
   );
 }
@@ -332,33 +424,37 @@ function PresenceForm({ client, cfg, set }) {
   </>);
 }
 
-export function ModulesPanel({ settings, setSettings, client, onClose }) {
+export function ModulesPanel({ settings, setSettings, client, onClose, back, open: show }) {
   const mods = settings.modules || {};
   const cfg = settings.addon || {};
   const setMod = (k, v) => setSettings({ ...settings, modules: { ...mods, [k]: v } });
   const setCfg = (k, patch) => setSettings({ ...settings, addon: { ...cfg, [k]: { ...(cfg[k] || {}), ...patch } } });
   const [open, setOpen] = useState(null);
   const P = (mod, key, label, domain) => <EntityPick client={client} label={label} domain={domain} value={(cfg[mod] || {})[key] || ''} onChange={(v) => setCfg(mod, { [key]: v })} />;
+  const T = (mod, key, label) => <label className="np-field">{label}<input value={(cfg[mod] || {})[key] || ''} onChange={(e) => setCfg(mod, { [key]: e.target.value || undefined })} /></label>;
   const stations = (cfg.sound && cfg.sound.stations) || [];
   const rules = (cfg.director && cfg.director.rules) || [];
   return (
     <aside className="np-panel np-modules">
-      <header><div><h2>🧩 Module</h2><div className="np-sub"><span>Alle Module sind eingebaut und lokal.</span></div></div><button className="np-x" onClick={onClose}>✕</button></header>
-      {Object.entries(MODULES).map(([k, m]) => (
+      <header><div>{back && <button className="cx-back" onClick={back}>‹ Einstellungen</button>}<h2>Erweiterungen</h2><div className="np-sub"><span>Alle Module sind eingebaut und lokal.</span></div></div><button className="np-x" onClick={onClose}>✕</button></header>
+      {(show ? tabletModules(MODULES, client) : Object.entries(MODULES)).map(([k, m]) => (
         <div key={k} className="np-mod">
           <div className="np-row">
             <span className="np-ico">{m.icon}</span>
             <span className="np-name"><b>{m.name}</b><small>{m.desc}</small></span>
             <button className={'np-tog' + (mods[k] !== false ? ' on' : '')} onClick={() => setMod(k, mods[k] === false)}><i /></button>
           </div>
+          {show && mods[k] !== false && ['cockpit', 'energy', 'sound', 'car', 'household', 'heat', 'timetravel'].includes(k) && <button className="np-linkbtn cx-open" onClick={() => show(k)}>Öffnen</button>}
           {mods[k] !== false && ['cockpit', 'weather', 'energy', 'sound', 'car', 'heat', 'presence', 'fun'].includes(k) && <button className="np-linkbtn" onClick={() => setOpen(open === k ? null : k)}>{open === k ? 'Einstellungen schließen' : 'Einstellungen'}</button>}
           {open === k && (
             <div className="np-form">
-              {k === 'weather' && P('weather', 'entity', 'Wetter-Entität (sonst die erste gefundene)', 'weather')}
-              {k === 'energy' && <>{P('energy', 'pv', 'PV-Leistung (W)', 'sensor')}{P('energy', 'grid', 'Netz (W, + Bezug / − Einspeisung)', 'sensor')}{P('energy', 'battery', 'Batterie (W, + lädt)', 'sensor')}{P('energy', 'batterySoc', 'Batterie-Ladestand (%)', 'sensor')}{P('energy', 'home', 'Hausverbrauch (W)', 'sensor')}{P('energy', 'wallbox', 'Wallbox (W)', 'sensor')}<p className="np-hint">Leer gelassen sucht 3D Captain passende Sensoren am Namen. Kabel entstehen zwischen Solarfeld, Wechselrichter, Batterie, Wallbox und Zähler, die du im Editor platzierst.</p></>}
+              {k === 'weather' && P('weather', 'entity', 'Wetter-Entität (leer = automatisch, bevorzugt die Zuhause-Vorhersage)', 'weather')}
+              {k === 'energy' && <>{P('energy', 'pv', 'PV-Leistung der Module (W) – nicht die Ausgangsleistung des Wechselrichters', 'sensor')}{P('energy', 'grid', 'Netz (W, + Bezug / − Einspeisung)', 'sensor')}{P('energy', 'battery', 'Batterie (W, + lädt)', 'sensor')}{P('energy', 'batterySoc', 'Batterie-Ladestand (%)', 'sensor')}{P('energy', 'home', 'Hausverbrauch (W)', 'sensor')}{P('energy', 'wallbox', 'Wallbox (W)', 'sensor')}<p className="np-hint">Meldet dieser Sensor nichts oder 0, während die Strings Leistung liefern, nimmt 3D Captain die Summe der Strings (PV1, PV2, String 1, MPPT 2 … desselben Geräts) – eigene Liste unten.</p>{T('energy', 'pvStrings', 'PV-Strings (Entitäten, durch Komma getrennt, leer = automatisch)')}<p className="np-hint">Leer gelassen sucht 3D Captain passende Sensoren am Namen. Kabel entstehen zwischen Solarfeld, Wechselrichter, Batterie, Wallbox und Zähler, die du im Editor platzierst.</p></>}
               {k === 'car' && <>{P('car', 'tracker', 'Standort (device_tracker)', 'device_tracker')}{P('car', 'soc', 'Ladestand (%)', 'sensor')}{P('car', 'range', 'Reichweite', 'sensor')}{P('car', 'charging', 'Lädt gerade', ['binary_sensor', 'switch'])}{P('car', 'lock', 'Schloss', 'lock')}{P('car', 'climate', 'Klima', ['climate', 'switch'])}</>}
               {k === 'heat' && <>{P('heat', 'cop', 'COP', 'sensor')}{P('heat', 'flow', 'Vorlauf', 'sensor')}{P('heat', 'ret', 'Rücklauf', 'sensor')}{P('heat', 'dhw', 'Warmwasser-Temperatur', 'sensor')}{P('heat', 'outdoor', 'Außentemperatur', 'sensor')}{P('heat', 'power', 'Leistung', 'sensor')}</>}
               {k === 'cockpit' && <>
+                <label className="np-check"><input type="checkbox" checked={(cfg.cockpit || {}).figures !== false} onChange={(e) => setCfg('cockpit', { figures: e.target.checked })} /> Was eine Kamera sieht (Person, Auto, Tier), steht als Figur auf dem Grundstück – aus den Zähl-Sensoren von Frigate (sensor.&lt;kamera&gt;_person_count …); mit Frigate genau dort, wo es ist, und läuft mit</label>
+                <label>Frigate-Instanz<input value={(cfg.cockpit || {}).frigate || ''} placeholder="frigate" onChange={(e) => setCfg('cockpit', { frigate: e.target.value || undefined })} /></label>
                 <label className="np-check"><input type="checkbox" checked={(cfg.director || {}).enabled !== false} onChange={(e) => setCfg('director', { enabled: e.target.checked })} /> Live-Regie: bei Ereignissen zur Kamera fliegen</label>
                 <label className="np-check"><input type="checkbox" checked={(cfg.director || {}).motion !== false} onChange={(e) => setCfg('director', { motion: e.target.checked })} /> … bei Bewegung an einer Kamera</label>
                 <label className="np-check"><input type="checkbox" checked={(cfg.director || {}).appliances !== false} onChange={(e) => setCfg('director', { appliances: e.target.checked })} /> … wenn Waschmaschine & Co. fertig sind</label>
@@ -380,6 +476,12 @@ export function ModulesPanel({ settings, setSettings, client, onClose }) {
                 <p className="np-hint">Haustiere bekommst du über die Live-Anwesenheit: Ein Tracker mit „Hund“, „Katze“ oder „Halsband“ im Namen wird zum Hund bzw. zur Katze.</p>
               </>}
               {k === 'sound' && <>
+                {(() => { const fo = (cfg.sound || {}).follow || {}; const setF = (patch) => setCfg('sound', { follow: { ...fo, ...patch } }); const trackers = presenceTrackers(client, cfg.presence || {}); return (<>
+                  <h4>Musik folgt dir</h4>
+                  <label className="np-check"><input type="checkbox" checked={!!fo.on} onChange={(e) => setF({ on: e.target.checked })} /> Die laufende Musik wandert mit dir von Raum zu Raum (Music Assistant) – Noten fliegen zwischen den Lautsprechern</label>
+                  {fo.on && <label>Wem folgen<select value={fo.tracker || ''} onChange={(e) => setF({ tracker: e.target.value || undefined })}><option value="">Bewegung in den Räumen</option>{trackers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
+                  {fo.on && <p className="np-hint">Lautsprecher eines Raums: Music-Assistant-Player im HA-Bereich des Raums oder im Plan im Raum platziert. Gewechselt wird, wenn du 6 Sekunden in einem neuen Raum bist, höchstens alle 20 Sekunden.</p>}
+                </>); })()}
                 <h4>Sender & Playlists</h4>
                 {stations.map((st, i) => (
                   <div key={i} className="np-rule">

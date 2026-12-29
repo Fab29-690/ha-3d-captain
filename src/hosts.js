@@ -1,5 +1,7 @@
 // Where 3D Captain runs (standalone page, HA sidebar panel, dashboard card) and where it keeps its plans.
 import { BaseClient } from './ha.js';
+import { say } from './ShutterNote.jsx';
+import { route } from './twin.js';
 
 const SCREEN_KEY = 'fab3d:screen';
 export function screenId() {
@@ -16,7 +18,6 @@ export function screenName() {
 }
 
 // ---------------------------------------------------------------- client on top of the HA frontend's `hass`
-import {route as captainRoute} from './twin.js';
 export class HassClient extends BaseClient {
   constructor(hass) {
     super();
@@ -32,7 +33,7 @@ export class HassClient extends BaseClient {
     this.states = hass.states;
     this.config = hass.config || this.config;
     this.url = hass.auth && hass.auth.data ? hass.auth.data.hassUrl : location.origin;
-    this.language = hass.language || 'de';
+    this.language = this.captainLanguage || hass.language || 'de';
     if (regChanged) {
       this.areas = Object.values(hass.areas || {});
       this.floors = Object.values(hass.floors || {});
@@ -44,7 +45,13 @@ export class HassClient extends BaseClient {
   }
   imageUrl(p) { if (!p) return p; return /^https?:/.test(p) ? p : this.hass.hassUrl ? this.hass.hassUrl(p) : p; }
   call(msg) { return this.hass.callWS(msg); }
-  callService(domain, service, data = {}, target) { return captainRoute(this,domain,service,data,target).then(([d,s])=>this.hass.callService(d,s,data,target)).catch((e) => { this.error = e.message; this.emit('error'); throw e; }); }
+  // lights, shutters and thermostats another Captain plugin looks after are operated through that plugin (twin.js)
+  callService(domain, service, data = {}, target) {
+    return route(this, domain, service, data, target).then(
+      ([d, s, to, note]) => { if (note) say(this, note); return this.hass.callService(d, s, data, to || target); },
+      (e) => { say(this, e.message); throw e; },
+    ).catch((e) => { this.error = e.message; this.emit('error'); throw e; });
+  }
   subscribe(msg, cb) { return this.hass.connection.subscribeMessage(cb, msg); }
   async timelines(ids, start, end) {
     if (!ids.length) return {};
@@ -73,12 +80,33 @@ export class IntegrationStore {
     try { await client.call({ type: 'fab3d/get' }); return true; } catch (e) { return false; }
   }
   async load() { const r = await this.client.call({ type: 'fab3d/get' }); this.rev = r.rev; return r.doc; }
-  async save(doc, opts = {}) { const r = await this.client.call({ type: 'fab3d/save', doc, backup: !!opts.backup }); this.rev = r.rev; this.lastOwn = r.rev; return r; }
+  // base_rev: Home Assistant refuses the save when another screen saved in between (no silent overwrite).
+  // Then the other screen's version is kept as a backup and ours goes on top – nothing is lost, the app says so.
+  save(doc, opts = {}) { const run = this._save(doc, opts); this._saving = run.catch(() => {}); return run; }
+  async _save(doc, opts = {}) {
+    const backup = !!opts.backup || (await this._dailyBackupDue());
+    try {
+      const r = await this.client.call({ type: 'fab3d/save', doc, backup, base_rev: this.rev });
+      this.rev = r.rev; this.lastOwn = r.rev; return r;
+    } catch (e) {
+      if (!(e && (e.code === 'conflict' || /conflict/i.test(e.message || '')))) throw e;
+      const cur = await this.client.call({ type: 'fab3d/get' }); this.rev = cur.rev;
+      const r = await this.client.call({ type: 'fab3d/save', doc, backup: true, base_rev: this.rev });
+      this.rev = r.rev; this.lastOwn = r.rev; return { ...r, conflict: true };
+    }
+  }
+  // once a day the version before the first change is kept automatically (checked at most every few hours)
+  async _dailyBackupDue() {
+    if (this._autoChecked && Date.now() - this._autoChecked < 3 * 3600e3) return false;
+    this._autoChecked = Date.now();
+    try { const list = await this.backups(); const newest = Math.max(0, ...list.map((b) => b.at || 0)); return Date.now() / 1000 - newest > 86400; } catch (e) { return false; }
+  }
   subscribe(onEvent) {
     const msg = { type: 'fab3d/subscribe', screen: this.screen, name: this.meta.name || screenName(), kind: this.meta.kind || 'panel' };
     if (this.meta.template) msg.template = this.meta.template;
     let unsub = null, closed = false;
-    const handler = (ev) => { if (ev.event === 'updated' && (ev.rev === this.lastOwn || ev.rev <= this.rev)) return; onEvent(ev); };
+    // Home Assistant announces a save before it answers it: wait for the answer, or the own save would reload the plan
+    const handler = async (ev) => { if (ev.event === 'updated') await this._saving; if (ev.event === 'updated' && (ev.rev === this.lastOwn || ev.rev <= this.rev)) return; onEvent(ev); };
     const p = this.client.subscribe ? this.client.subscribe(msg, handler) : subscribeRaw(this.client, msg, handler);
     Promise.resolve(p).then((u) => { if (closed && u) u(); else unsub = u; }).catch(() => {});
     return () => { closed = true; if (unsub) unsub(); };

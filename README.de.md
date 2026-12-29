@@ -59,7 +59,7 @@ Du brauchst Home Assistant 2024.4 oder neuer.
 
 Den Ordner `custom_components/fab3d` in den Ordner `custom_components` deiner Konfiguration kopieren, Home Assistant neu starten und mit Schritt 3 weitermachen.
 
-Beim ersten Start lädt die Integration three.js von jsDelivr und speichert es lokal. Danach braucht die 3D-Ansicht kein Internet. Nach einem Update die Seite einmal mit Strg+F5 neu laden.
+Alles für die 3D-Ansicht bringt die Integration mit, auch three.js. Aus dem Internet lädt sie nichts. Nach einem Update zeigen offene Seiten von 3D Captain einen Hinweis mit einem Knopf, der die neue Version lädt.
 
 ## Erste Schritte
 
@@ -94,7 +94,7 @@ kiosk: false        # für Wandtablets
 
 ## Entwicklung
 
-Das Panel entsteht aus einer früheren, bereits kompilierten Fassung (`release-1.25.0`) und den Quellen in `src`. `npm run build` erzeugt `custom_components/fab3d/frontend/fab3d.js`.
+Die Quellen des Panels liegen in `src`. `npm install` und `npm run build` erzeugen daraus alles in `custom_components/fab3d/frontend`: `fab3d.js`, `version.json` und die Kopie von three.js in `vendor`.
 
 ```
 npm install

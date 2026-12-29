@@ -14,7 +14,9 @@ export function partFrame(part) {
 }
 
 // returns { tris: [[x,y,z]...] (world, y up), heightAt(x,y) -> y | null, faces: { south: 4 points } }
-export function roofPart(part, y0) {
+// opts.skip: ends continued by another section in the same plane ('u-', 'u+', 'v-', 'v+') – no wall is drawn there
+export function roofPart(part, y0, opts = {}) {
+  const skip = opts.skip || new Set();
   const ov = part.overhang ?? 0.5;
   const hw = part.w / 2, hd = part.d / 2;
   const A = hw + ov, B = hd + ov;
@@ -26,6 +28,7 @@ export function roofPart(part, y0) {
   const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
   const poly = (pts) => { for (let i = 1; i + 1 < pts.length; i++) tri(pts[0], pts[i], pts[i + 1]); };
   let H; // local height function
+  const endOk = (u) => !skip.has(u < 0 ? 'u-' : 'u+');
   const type = part.type || 'gable';
   let south = null;
   if (type === 'flat' || type === 'parapet') {
@@ -47,18 +50,20 @@ export function roofPart(part, y0) {
     quad(P(-A, ph, -B), P(A, ph, -B), P(A, 0, B), P(-A, 0, B));
     const iA = hw, iB = hd;
     const hAt = (v) => ph * (B - v) / (2 * B);
-    for (const u of [-iA, iA]) poly([P(u, 0, -iB), P(u, 0, iB), P(u, hAt(iB), iB), P(u, hAt(-iB), -iB)]);
-    quad(P(-iA, 0, -iB), P(iA, 0, -iB), P(iA, hAt(-iB), -iB), P(-iA, hAt(-iB), -iB));
+    for (const u of [-iA, iA].filter(endOk)) poly([P(u, 0, -iB), P(u, 0, iB), P(u, hAt(iB), iB), P(u, hAt(-iB), -iB)]);
+    if (!skip.has('v-')) quad(P(-iA, 0, -iB), P(iA, 0, -iB), P(iA, hAt(-iB), -iB), P(-iA, hAt(-iB), -iB));
     H = (u, v) => hAt(v);
     south = [[-A, ph, -B], [A, ph, -B], [A, 0, B], [-A, 0, B]];
   } else if (type === 'mansard') {
-    const wl = B * 0.32, hb = wl * Math.tan((72 * Math.PI) / 180), hu = (B - wl) * Math.tan(Math.min(p, (30 * Math.PI) / 180));
+    // upper roof: its own pitch (5–60°) when set, otherwise at most 30° as before
+    const up = part.upperPitch != null && part.upperPitch !== '' && isFinite(+part.upperPitch) ? (Math.max(5, Math.min(60, +part.upperPitch)) * Math.PI) / 180 : Math.min(p, (30 * Math.PI) / 180);
+    const wl = B * 0.32, hb = wl * Math.tan((72 * Math.PI) / 180), hu = (B - wl) * Math.tan(up);
     const top = hb + hu;
     for (const sgn of [1, -1]) {
       quad(P(-A, 0, sgn * B), P(A, 0, sgn * B), P(A, hb, sgn * (B - wl)), P(-A, hb, sgn * (B - wl)));
       quad(P(-A, hb, sgn * (B - wl)), P(A, hb, sgn * (B - wl)), P(A, top, 0), P(-A, top, 0));
     }
-    for (const u of [-hw, hw]) poly([P(u, 0, -hd), P(u, 0, hd), P(u, hb, Math.min(hd, B - wl)), P(u, top, 0), P(u, hb, -Math.min(hd, B - wl))]);
+    for (const u of [-hw, hw].filter(endOk)) poly([P(u, 0, -hd), P(u, 0, hd), P(u, hb, Math.min(hd, B - wl)), P(u, top, 0), P(u, hb, -Math.min(hd, B - wl))]);
     H = (u, v) => { const a = Math.abs(v); return a > B - wl ? hb * (B - a) / wl : hb + hu * (1 - a / (B - wl)); };
     south = [[-A, 0, B], [A, 0, B], [A, hb, B - wl], [-A, hb, B - wl]];
   } else {
@@ -66,7 +71,7 @@ export function roofPart(part, y0) {
     if (type === 'gable') {
       for (const sgn of [1, -1]) quad(P(-A, 0, sgn * B), P(A, 0, sgn * B), P(A, rh, 0), P(-A, rh, 0));
       const ih = (B - ov) * Math.tan(p);
-      for (const u of [-hw, hw]) tri(P(u, 0, -hd), P(u, 0, hd), P(u, ih, 0));
+      for (const u of [-hw, hw].filter(endOk)) tri(P(u, 0, -hd), P(u, 0, hd), P(u, ih, 0));
       H = (u, v) => rh * (1 - Math.abs(v) / B);
       south = [[-A, 0, B], [A, 0, B], [A, rh, 0], [-A, rh, 0]];
     } else if (type === 'half_hip') {
@@ -74,7 +79,7 @@ export function roofPart(part, y0) {
       for (const sgn of [1, -1]) poly([P(-A, 0, sgn * B), P(A, 0, sgn * B), P(A, h1, sgn * k), P(Ar, rh, 0), P(-Ar, rh, 0), P(-A, h1, sgn * k)]);
       for (const sgn of [1, -1]) tri(P(sgn * A, h1, k), P(sgn * A, h1, -k), P(sgn * Ar, rh, 0));
       const ih1 = rh * (1 - k / B);
-      for (const u of [-hw, hw]) poly([P(u, 0, -hd), P(u, 0, hd), P(u, ih1, Math.min(k, hd)), P(u, ih1, -Math.min(k, hd))]);
+      for (const u of [-hw, hw].filter(endOk)) poly([P(u, 0, -hd), P(u, 0, hd), P(u, ih1, Math.min(k, hd)), P(u, ih1, -Math.min(k, hd))]);
       H = (u, v) => Math.min(rh * (1 - Math.abs(v) / B), Math.abs(u) > Ar ? h1 + (rh - h1) * (A - Math.abs(u)) / k : rh);
       south = [[-A, 0, B], [A, 0, B], [Ar, rh, 0], [-Ar, rh, 0]];
     } else {
@@ -96,7 +101,53 @@ export function roofPart(part, y0) {
     const hx = (heightAt(x + e, y) ?? h) - h, hy = (heightAt(x, y + e) ?? h) - h;
     return { h, gx: hx / e, gy: hy / e };
   };
-  return { tris, heightAt, slopeAt, south: south && south.map(([u, h, v]) => P(u, h, v)), frame: fr, A, B };
+  // height of the roof plane, also past the section's edge (to see whether a neighbour continues it)
+  const planeAt = (x, y) => { const [u, v] = fr.toLocal(x, y); return y0 + H(u, v); };
+  return { tris, heightAt, slopeAt, planeAt, south: south && south.map(([u, h, v]) => P(u, h, v)), frame: fr, A, B, hw, hd, part };
+}
+
+// gradient of a section's face at (x, y), measured a little towards its middle (not across a ridge or valley)
+function faceSlope(R, x, y) {
+  const dx = R.part.x - x, dy = R.part.y - y, l = Math.hypot(dx, dy) || 1, k = Math.min(0.15, l * 0.5);
+  return R.slopeAt(x + (dx / l) * k, y + (dy / l) * k);
+}
+
+// true where section R2 continues the face of R1 at (x, y, h): same height and the same slope there
+export function samePlane(R1, R2, x, y, h, tol = 0.03) {
+  const h2 = R2.heightAt(x, y); if (h2 == null || Math.abs(h2 - h) > tol) return false;
+  const a = faceSlope(R1, x, y), b = faceSlope(R2, x, y);
+  return Math.abs(a.gx - b.gx) < 0.05 && Math.abs(a.gy - b.gy) < 0.05;
+}
+
+// the ends of each section that another section continues in the same plane (L-shaped or stepped roofs from pieces)
+export function continuedEnds(parts, y0s) {
+  const Rs = parts.map((p, i) => roofPart(p, y0s[i]));
+  return Rs.map((R, i) => {
+    const out = new Set();
+    const ends = { 'u-': [[-R.hw, -1, 0]], 'u+': [[R.hw, 1, 0]], 'v-': [[-R.hd, 0, -1]], 'v+': [[R.hd, 0, 1]] };
+    for (const key of Object.keys(ends)) {
+      const along = key[0] === 'u';
+      const half = along ? R.hd : R.hw;
+      const samples = [-0.5, 0, 0.5].map((t) => t * half);
+      const ok = samples.every((s) => {
+        const [e, su, sv] = ends[key][0];
+        const u = along ? e + su * 0.3 : s, v = along ? s : e + sv * 0.3;
+        const [x, y] = R.frame.toWorld(u, v);
+        const want = R.planeAt(x, y);
+        return Rs.some((R2, j) => j !== i && R2.heightAt(x, y) != null && Math.abs(R2.heightAt(x, y) - want) < 0.03 && samePlaneSlope(R, R2, x, y));
+      });
+      if (ok) out.add(key);
+    }
+    return out;
+  });
+}
+function samePlaneSlope(R1, R2, x, y) {
+  const a = faceSlope(R2, x, y);
+  // R1's own slope just inside its edge
+  const [u, v] = R1.frame.toLocal(x, y);
+  const [xi, yi] = R1.frame.toWorld(Math.max(-R1.hw + 0.1, Math.min(R1.hw - 0.1, u)), Math.max(-R1.hd + 0.1, Math.min(R1.hd - 0.1, v)));
+  const b = faceSlope(R1, xi, yi);
+  return Math.abs(a.gx - b.gx) < 0.05 && Math.abs(a.gy - b.gy) < 0.05;
 }
 
 // a dormer sits on a roof part: small house with its own gable (or shed) roof poking out of the slope

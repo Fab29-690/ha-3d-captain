@@ -11,7 +11,7 @@ input, select, textarea { background: rgba(0, 0, 0, .35); border: 1px solid var(
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
 input.bad { border-color: var(--bad); }
 code { background: rgba(255, 255, 255, .08); padding: 1px 4px; border-radius: 4px; }
-.np-app { position: fixed; inset: 0; }
+.np-app { position: fixed; inset: 0; container: fxapp / size; overflow: clip; }
 .np-view3d { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 .np-canvas { display: block; touch-action: none; }
 .np-labels { position: absolute; inset: 0; pointer-events: none; }
@@ -36,7 +36,7 @@ code { background: rgba(255, 255, 255, .08); padding: 1px 4px; border-radius: 4p
 .np-planpick { background: var(--panel); border-radius: 12px; padding: 8px; }
 .np-edit { border-color: var(--line) !important; }
 
-.np-panel { position: absolute; z-index: 6; top: 64px; right: 10px; bottom: 10px; width: min(380px, calc(100vw - 20px)); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; backdrop-filter: blur(14px); box-shadow: 0 0 40px -10px var(--accent); }
+.np-panel { position: absolute; z-index: 6; top: 64px; right: 10px; bottom: 10px; width: min(380px, calc(100cqw - 20px)); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; backdrop-filter: blur(14px); box-shadow: 0 0 40px -10px var(--accent); }
 .np-panel header { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .np-panel h2 { margin: 0; font-size: 19px; color: var(--accent); text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent); }
 .np-panel h3 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
@@ -77,7 +77,7 @@ code { background: rgba(255, 255, 255, .08); padding: 1px 4px; border-radius: 4p
 .np-hud b { font-size: 22px; color: var(--accent); }
 .np-hud small { color: var(--dim); }
 
-.np-search { position: absolute; z-index: 7; top: 64px; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 20px)); }
+.np-search { position: absolute; z-index: 7; top: 64px; left: 50%; transform: translateX(-50%); width: min(520px, calc(100cqw - 20px)); }
 .np-search input { width: 100%; padding: 12px 14px; font-size: 16px; border-radius: 14px; background: var(--panel); backdrop-filter: blur(12px); }
 .np-search ul { list-style: none; margin: 6px 0 0; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; max-height: 60vh; overflow: auto; }
 .np-search li { display: flex; gap: 8px; align-items: baseline; padding: 8px; border-radius: 10px; cursor: pointer; }
@@ -85,13 +85,13 @@ code { background: rgba(255, 255, 255, .08); padding: 1px 4px; border-radius: 4p
 .np-search li small { color: var(--dim); }
 .np-search li em { margin-left: auto; color: var(--dim); font-style: normal; font-size: 12px; }
 
-.np-alert { position: absolute; z-index: 8; top: 64px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 14px; cursor: pointer; max-width: calc(100vw - 20px); }
+.np-alert { position: absolute; z-index: 8; top: 64px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 14px; cursor: pointer; max-width: calc(100cqw - 20px); }
 .np-alert.alarm { background: rgba(110, 0, 20, .9); border: 1px solid var(--bad); box-shadow: 0 0 30px var(--bad); animation: np-pulse 1s infinite; }
 .np-alert.warn { background: rgba(90, 55, 0, .9); border: 1px solid var(--warn); }
 .np-alert small { color: #ffd; opacity: .8; }
 
 .np-modal { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .6); display: grid; place-items: center; backdrop-filter: blur(4px); }
-.np-modal-box { background: var(--panel); border: 1px solid var(--accent); border-radius: 16px; padding: 14px; width: min(760px, calc(100vw - 20px)); max-height: calc(100vh - 40px); overflow: auto; box-shadow: 0 0 50px -10px var(--accent); }
+.np-modal-box { background: var(--panel); border: 1px solid var(--accent); border-radius: 16px; padding: 14px; width: min(760px, calc(100cqw - 20px)); max-height: calc(100cqh - 40px); overflow: auto; box-shadow: 0 0 50px -10px var(--accent); }
 .np-modal-box header { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .np-modal-box h2 { margin: 0; font-size: 18px; color: var(--accent); }
 .np-modal-box img { width: 100%; border-radius: 10px; display: block; }
@@ -106,17 +106,17 @@ code { background: rgba(255, 255, 255, .08); padding: 1px 4px; border-radius: 4p
 .np-check { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
 .np-field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 13px; color: var(--dim); }
 .np-field > span { display: flex; gap: 6px; }
-.np-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.np-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .np-grid3 label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--dim); }
 .np-inline { display: flex; gap: 6px; align-items: center; }
 .np-inline input { flex: 1; }
 .np-filebtn { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; cursor: pointer; background: rgba(0, 229, 255, .07); }
 .np-filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
-.np-assist { position: absolute; z-index: 7; bottom: 64px; left: 50%; transform: translateX(-50%); width: min(640px, calc(100vw - 20px)); display: flex; gap: 6px; padding: 6px; background: var(--panel); border: 1px solid var(--accent); border-radius: 16px; backdrop-filter: blur(12px); box-shadow: 0 0 30px -8px var(--accent); }
+.np-assist { position: absolute; z-index: 7; bottom: 64px; left: 50%; transform: translateX(-50%); width: min(640px, calc(100cqw - 20px)); display: flex; gap: 6px; padding: 6px; background: var(--panel); border: 1px solid var(--accent); border-radius: 16px; backdrop-filter: blur(12px); box-shadow: 0 0 30px -8px var(--accent); }
 .np-assist input { flex: 1; border: none; background: transparent; font-size: 15px; }
 .np-assist .rec { background: var(--bad); }
-.np-toast { position: fixed; z-index: 30; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 16px; max-width: calc(100vw - 30px); box-shadow: 0 0 24px -6px var(--accent); }
+.np-toast { position: fixed; z-index: 30; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 16px; max-width: calc(100cqw - 30px); box-shadow: 0 0 24px -6px var(--accent); }
 .np-offline { position: fixed; z-index: 30; bottom: 10px; left: 10px; background: rgba(90, 55, 0, .9); border: 1px solid var(--warn); border-radius: 10px; padding: 6px 12px; }
 .np-demo-badge { position: absolute; z-index: 4; bottom: 18px; right: 14px; font-size: 12px; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px; }
 .np-dim { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .72); pointer-events: none; }
@@ -160,6 +160,7 @@ code { background: rgba(255, 255, 255, .08); padding: 1px 4px; border-radius: 4p
 .np-svg { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; background: radial-gradient(ellipse at center, #0b0730, #05021a); }
 .np-svg.tool-select { cursor: grab; }
 .np-svg:not(.tool-select) { cursor: crosshair; }
+.np-svg.space-pan, .np-svg.space-pan * { cursor: grab !important; }
 .np-ehint { position: absolute; left: 10px; bottom: 10px; font-size: 12px; color: var(--dim); background: rgba(10, 8, 30, .85); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; pointer-events: none; }
 .np-epreview { width: 28%; min-width: 240px; position: relative; border-left: 1px solid var(--line); }
 .np-r polygon { fill: rgba(0, 229, 255, .06); stroke: rgba(0, 229, 255, .35); stroke-width: 1; cursor: move; }
@@ -206,7 +207,7 @@ code { background: rgba(255, 255, 255, .08); padding: 1px 4px; border-radius: 4p
 .np-g.bed { fill: rgba(160, 90, 40, .15); stroke: rgba(160, 90, 40, .5); }
 .np-g.hedge { fill: none; stroke: #2bff88; stroke-width: 6; opacity: .6; }
 .np-g.sel { stroke: #fff; stroke-width: 2; }
-.np-lib { width: min(900px, calc(100vw - 20px)); }
+.np-lib { width: min(900px, calc(100cqw - 20px)); }
 .np-lib header input { flex: 1; }
 .np-libgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
 .np-libgrid button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px; }
@@ -215,13 +216,13 @@ code { background: rgba(255, 255, 255, .08); padding: 1px 4px; border-radius: 4p
 .np-libgrid small { color: var(--dim); font-size: 11px; }
 .np-lib h4 { color: var(--accent); margin: 12px 0 6px; }
 
-@media (max-width: 900px) {
+@container fxapp (max-width: 900px) {
   .np-eleft { display: none; }
   .np-epreview { display: none; }
   .np-eright { width: 240px; }
   .np-tools { margin-left: 0; }
 }
-@media (max-width: 600px) {
+@container fxapp (max-width: 600px) {
   .np-eright { position: absolute; right: 0; bottom: 0; top: auto; height: 45%; width: 100%; border-left: none; border-top: 1px solid var(--line); }
   .np-panel { top: auto; height: 60%; }
 }
@@ -229,7 +230,7 @@ code { background: rgba(255, 255, 255, .08); padding: 1px 4px; border-radius: 4p
 /* modules */
 .np-menu { position: absolute; z-index: 9; top: 62px; right: 10px; display: flex; flex-direction: column; gap: 3px; padding: 6px; min-width: 220px; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; backdrop-filter: blur(14px); box-shadow: 0 0 30px -10px var(--accent); }
 .np-menu button { text-align: left; border-color: transparent; }
-.np-camwall { width: min(1200px, calc(100vw - 20px)); }
+.np-camwall { width: min(1200px, calc(100cqw - 20px)); }
 .np-camgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
 .np-camgrid figure { margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #000; }
 .np-camgrid figure.motion { border-color: var(--bad); box-shadow: 0 0 18px -4px var(--bad); }
@@ -283,7 +284,7 @@ code { background: rgba(255, 255, 255, .08); padding: 1px 4px; border-radius: 4p
 .fx-top { position: absolute; z-index: 8; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: rgba(8, 7, 26, .88); border-bottom: 1px solid rgba(0, 229, 255, .12); backdrop-filter: blur(12px); }
 .fx-brand { font-size: 19px; font-weight: 800; letter-spacing: .01em; color: #fff; text-shadow: 0 0 14px rgba(0, 229, 255, .45); white-space: nowrap; }
 .fx-planpick { position: relative; }
-.fx-planpick > button { border-radius: 10px; background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .12); white-space: nowrap; }
+.fx-planpick > button { max-width: 240px; overflow: hidden; text-overflow: ellipsis; border-radius: 10px; background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .12); white-space: nowrap; }
 .fx-pop { position: absolute; top: 42px; left: 0; z-index: 12; min-width: 220px; display: flex; flex-direction: column; gap: 3px; padding: 6px; background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; }
 .fx-pop button { text-align: left; display: flex; flex-direction: column; border-color: transparent; }
 .fx-pop small { color: var(--dim); font-size: 11.5px; }
@@ -378,8 +379,8 @@ button.fx-designs { position: absolute; z-index: 6; right: 14px; top: 46%; borde
 .light-ui .fx-chips button.sel { color: #04121a; }
 .light-ui .fx-floorbar { background: linear-gradient(rgba(255, 255, 255, .6), rgba(255, 255, 255, 0)); }
 .light-ui .fx-thumb small { color: #1d2633; }
-.fx-panel-open .fx-right-top, .fx-panel-open button.fx-designs { right: calc(min(380px, 100vw - 20px) + 24px); }
-@media (max-width: 700px) { .fx-panel-open .fx-right-top, .fx-panel-open button.fx-designs { display: none; } .fx-thumbs { display: none; } .fx-tabs button { padding: 7px 9px; } .fx-ver { display: none; } }
+.fx-panel-open .fx-right-top, .fx-panel-open button.fx-designs { right: calc(min(380px, 100cqw - 20px) + 24px); }
+@container fxapp (max-width: 700px) { .fx-panel-open .fx-right-top, .fx-panel-open button.fx-designs { display: none; } .fx-thumbs { display: none; } .fx-tabs button { padding: 7px 9px; } .fx-ver { display: none; } }
 /* ===== editor like the original ===== */
 .fx-editor { display: flex; flex-direction: column; }
 .fx-editor .np-etools { gap: 6px; }
@@ -393,7 +394,7 @@ button.fx-designs { position: absolute; z-index: 6; right: 14px; top: 46%; borde
 .fx-editor .np-ebody { flex: 1; min-height: 0; }
 .fx-props { height: 270px; flex: none; overflow: auto; border-top: 1px solid var(--line); background: rgba(10, 8, 30, .92); }
 .fx-props > .np-form { max-width: 980px; }
-.fx-props .np-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; gap: 8px 16px; }
+.fx-props .np-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); align-items: start; gap: 8px 16px; }
 .fx-props .np-form > h4, .fx-props .np-form > .np-actions, .fx-props .np-form > .np-hint { grid-column: 1 / -1; }
 .fx-props .fx-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .fx-props .fx-cols > div { display: flex; flex-direction: column; gap: 8px; }
@@ -452,7 +453,7 @@ button.fx-designs { position: absolute; z-index: 6; right: 14px; top: 46%; borde
 .fx-ovtile.alarm { border-color: var(--bad); box-shadow: 0 0 20px var(--bad); }
 .fx-ovtile small { color: var(--dim); }
 /* portrait: tablets on the wall, phones */
-@media (orientation: portrait) and (max-width: 900px) {
+@container fxapp (orientation: portrait) and (max-width: 900px) {
   .fx-thumbs { left: 8px; right: 8px; top: auto; bottom: 64px; flex-direction: row; overflow-x: auto; width: auto; }
   .fx-thumb { min-width: 86px; }
   button.fx-designs { top: auto; bottom: 120px; }
@@ -493,9 +494,9 @@ button.fx-designs { position: absolute; z-index: 6; right: 14px; top: 46%; borde
 .fx-lbl-none .np-labels > * { display: none !important; }
 .fx-lbl-important .np-labels > .np-tag, .fx-lbl-important .np-labels > .np-badge.pin.idle:not(.lock), .fx-lbl-important .np-labels > .np-badge.power { display: none !important; }
 .fx-lbl-room:not(.fx-inroom) .np-labels > .np-tag, .fx-lbl-room:not(.fx-inroom) .np-labels > .np-badge, .fx-lbl-room:not(.fx-inroom) .np-labels > .np-dev-label, .fx-lbl-room .np-labels > .np-badge.pin.idle:not(.lock) { display: none !important; }
-@media (max-width: 1500px) { .fx-stylebar .fx-seg:last-child, .fx-stylebar .fx-stylepick:nth-child(2) { display: none; } }
-@media (max-width: 1200px) { .fx-stylebar .fx-seg { display: none; } }
-@media (max-width: 900px) { .fx-stylebar { display: none; } }
+@container fxapp (max-width: 1500px) { .fx-stylebar .fx-seg:last-child, .fx-stylebar .fx-stylepick:nth-child(2) { display: none; } }
+@container fxapp (max-width: 1200px) { .fx-stylebar .fx-seg { display: none; } }
+@container fxapp (max-width: 900px) { .fx-stylebar { display: none; } }
 .fx-lbl-important .np-labels > .np-dev-label { display: none !important; }
 .light-ui .np-floor-card { background: rgba(255, 255, 255, .88); color: #3a4556; border-color: rgba(0, 0, 0, .12); box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
 .light-ui .np-floor-card b { color: #1d2633; }
@@ -551,59 +552,498 @@ button.fx-designs { position: absolute; z-index: 6; right: 14px; top: 46%; borde
 .fx-alertwrap .np-alert button { padding: 3px 9px; font-size: 12px; }
 .fx-card .fx-alertwrap { top: 60px; left: 10px; right: 10px; }
 .fx-dock-left .fx-alertwrap { left: 175px; }
-@media (max-width: 700px) { .fx-alertwrap, .np-app:has(.np-panel) .fx-alertwrap { left: 70px; right: 10px; top: auto; bottom: 62px; } }
 .np-app:has(.np-panel) .fx-alertwrap { right: 400px; }
-.fx-top .cc-trigger, .cc-dialog button { display:inline-flex; align-items:center; gap:5px; background:#162b43; color:#e3f7ff; border:1px solid #39617b; border-radius:18px; padding:7px 10px; cursor:pointer; font:600 13px system-ui; }
-.fx-top .cc-dialog { margin:auto; box-sizing:border-box; width:min(390px,92vw); padding:22px; background:#0d1528; color:#eff6ff; border:1px solid #34516d; border-radius:20px; font:14px/1.5 system-ui; text-align:left; white-space:normal; }
-.cc-dialog::backdrop { background:#020719a8; }
-.cc-dialog div { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid #253650; }
-.cc-dialog strong { font-size:19px; }
-.cc-dialog p { margin:14px 0; color:#b3c6de; font-size:13px; }
-@media(max-width:700px){.fx-top:has(.cc-trigger){gap:4px;padding-inline:5px}.fx-top .cc-trigger{padding:6px}.cc-trigger svg{display:none}}
-.cc-rooms { display:grid; gap:12px; margin-top:18px; }
-.cc-rooms select { display:block; width:100%; min-width:0; margin-top:5px; background:#172a40; color:#f1faff; border:1px solid #39617b; border-radius:9px; padding:9px; }
-.cc-rooms section, .cc-rooms label { min-width:0; }
-.cc-rooms article { display:grid; gap:4px; background:#162339; padding:10px; border-radius:10px; margin:8px 0; overflow-wrap:anywhere; }
-.cc-rooms small { display:block; color:#b3c6de; }
-.cc-rooms article span { color:#65ebbb; }
-.cc-dialog .cc-rooms p { margin:0; }
-.cc-dialog .cc-rooms strong { font-size:15px; }
-.cc-dialog .cc-rooms button { justify-self:start; }
+@container fxapp (max-width: 700px) { .fx-alertwrap, .np-app:has(.np-panel) .fx-alertwrap { left: 70px; right: 10px; top: auto; bottom: 62px; } }
 
-/* Captain appearance, independent of the selected 3D materials. */
-.np-app.cc-dark { color-scheme:dark; --bg:#141619; --panel:#1f2226; --text:#eceef1; --dim:#adb5bf; --line:#42474d; --ok:#65dfb3; --warn:#ffc573; }
-.np-app.cc-light { color-scheme:light; --bg:#eef0f2; --panel:#fff; --text:#1e2226; --dim:#57606b; --line:#d3d8de; --ok:#087253; --warn:#945005; }
-.np-app:is(.cc-dark,.cc-light) { color:var(--text); background:var(--bg); }
-.np-app .fx-top { gap:8px; overflow-x:auto; scrollbar-width:thin; }
-.np-app .fx-top > :not(.fx-spacer) { flex-shrink:0; }
-.np-app :is(.fx-overlay,.np-editor,.fx-below,.fx-ext,.np-connect-box) { background:var(--bg); color:var(--text); }
-.np-app :is(.fx-top,.fx-viewbar,.fx-pop,.fx-display,.fx-menu-pop,.fx-ctx,.fx-extcard,.fx-props,.fx-thumb,.fx-pill,.np-panel,.np-modal-box,.np-etools,.np-eleft,.np-eright,.np-menu,.np-quick,.np-hud,.np-search ul,.np-assist,.fx-top .cc-dialog,.np-room-label:not(.alert),.np-dev-label) {
-  background:var(--panel); color:var(--text); border-color:var(--line); text-shadow:none;
+/* small apps (phones, narrow cards, split screens): compact top bar, nothing sticks out at the side */
+.fx-top > * { flex: none; } .fx-top > .fx-spacer { flex: 1; min-width: 0; }
+@container fxapp (max-width: 600px) {
+  .fx-top { gap: 6px; padding: 0 8px; }
+  .fx-brand, .fx-tablbl { display: none; }
+  .fx-tabs { margin-left: 0; gap: 2px; }
+  .fx-tabs button { padding: 7px 10px; }
+  .fx-top .fx-round { width: 34px; height: 34px; font-size: 15px; }
+  .fx-planpick > button { max-width: 130px; }
+  .fx-floorbar { padding: 0 6px; }
+  .fx-chips button { padding: 6px 11px; }
 }
-.np-app :is(.fx-brand,.fx-thumb small,.np-room-label span,.cc-dialog strong) { color:var(--text); text-shadow:none; }
-.np-app :is(.fx-ver,.np-hint,.cc-dialog p,.cc-rooms small) { color:var(--dim); }
-.np-app :is(button:not([style]),.fx-tabs button,.fx-chips button,.fx-top .cc-trigger,.cc-dialog button,input,select,textarea,.cc-rooms select,.cc-rooms article,.fx-stylepick select,.fx-seg button) {
-  color:var(--text); background:var(--bg); border-color:var(--line); box-shadow:none;
+@container fxapp (max-width: 460px) {
+  .fx-planname { display: none; }
+  .fx-tabs button { padding: 7px 8px; }
 }
-.np-app :is(button:hover,button:focus-visible,select:focus-visible) { border-color:var(--accent); outline:1px solid var(--accent); }
-.np-app :is(button.sel,button.on,.fx-tabs button.sel,.fx-chips button.sel,.fx-seg button.sel,.captain-toggle[aria-pressed=true]) { background:var(--accent); color:var(--bg); box-shadow:none; }
-.np-app .cc-dialog div { border-color:var(--line); }
-.np-app .cc-rooms article span { color:var(--ok); }
-.np-app .cc-theme { width:82px; padding:6px; }
-.np-app .cc-heat { display:inline-block; padding:1px 5px; background:#ffbe80; color:#612700; border-radius:8px; font-style:normal; font-weight:700; }
-.np-app .cc-shades { display:block; font-size:11px; line-height:1.45; color:inherit; }
-.np-app.captain-view .np-room-label { padding:5px 10px; border-radius:10px; text-align:center; }
-@media(max-width:980px) { .np-app .fx-top { gap:5px; padding-inline:7px; } .np-app .fx-tabs button { padding:6px; } .np-app .fx-ver { display:none; } }
+@container fxapp (max-width: 600px) {
+  .np-tgroup { flex-wrap: wrap; }
+  .fx-props .np-form > .np-grid3, .fx-props .np-form > * { grid-column: 1 / -1; min-width: 0; }
+  .fx-props .fx-cols { grid-template-columns: 1fr; gap: 8px; }
+}
+/* low apps (phone in landscape, short cards): floor thumbnails would cover the round buttons */
+@container fxapp (max-height: 500px) { .fx-thumbs { display: none; } }
+/* ===== NeonPlan 3.4 details ===== */
+/* quick switches top left: energy flow lines and holograms */
+.fx-quick { position: absolute; z-index: 6; left: 12px; top: 116px; display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: rgba(10, 8, 30, .78); border: 1px solid rgba(255, 255, 255, .1); }
+.fx-quick button { width: 36px; height: 30px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--dim); }
+.fx-quick button.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
+.fx-card .fx-quick { top: 56px; }
+.fx-noholo .np-tag { display: none !important; }
+/* floor thumbnails: fold to plain buttons */
+.fx-thumbs.below { top: 160px; max-height: calc(100% - 300px); }
+.fx-thumbfold { align-self: flex-start; width: 28px; height: 22px; padding: 0; font-size: 11px; border-radius: 7px; background: rgba(10, 8, 30, .85); }
+/* floor bar on several lines */
+.fx-barwrap .fx-floorbar { height: auto; min-height: 50px; align-items: flex-start; padding-top: 4px; padding-bottom: 4px; background: rgba(8, 7, 26, .92); }
+.fx-barwrap .fx-floorbar .fx-chips { flex-wrap: wrap; overflow: visible; }
+.fx-burger.sel { border-color: var(--accent); color: var(--accent); }
+/* display menu laid out like the original: rows of toggles */
+.fx-display { width: max-content; min-width: 300px; max-width: min(620px, calc(100cqw - 20px)); display: flex; flex-direction: column; gap: 8px; }
+.fx-drow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fx-glass { gap: 10px; font-size: 13px; }
+.fx-glass input[type=range] { flex: 1; min-width: 110px; accent-color: var(--accent, #36e3ff); }
+.fx-glass b { min-width: 42px; text-align: right; font-weight: 600; }
+.fx-chip { border-radius: 99px; padding: 5px 12px; font-size: 12.5px; background: rgba(255, 255, 255, .06); border-color: var(--line); color: var(--dim); }
+.fx-chip.sel { background: var(--accent); border-color: var(--accent); color: #001018; font-weight: 600; }
+.fx-dmore summary { cursor: pointer; color: var(--dim); font-size: 12.5px; margin: 2px 0 4px; }
+.fx-dmore { display: flex; flex-direction: column; gap: 4px; }
+.fx-dmore[open] > :not(summary) { margin-top: 2px; }
+/* floor cards: solid accent tiles like NeonPlan */
+.np-floor-card { background: var(--accent); border: 0; color: #063040; font-weight: 500; padding: 8px 14px; box-shadow: 0 0 24px -6px var(--accent); }
+.np-floor-card b { color: #021820; font-weight: 700; }
+.np-floor-card::after { background: var(--accent); opacity: .7; }
+.light-ui .fx-quick, .light-ui .fx-thumbfold { background: rgba(255, 255, 255, .88); border-color: rgba(0, 0, 0, .1); }
+.light-ui .fx-chip { background: rgba(0, 0, 0, .05); color: #4a5568; border-color: rgba(0, 0, 0, .1); }
+.light-ui .fx-chip.sel { color: #fff; }
+/* buttons on hologram cards (speaker ⏮ ⏸ ⏭, car 🔒 ❄) */
+.np-tag.btns { pointer-events: none; }
+.np-tagbtns { display: flex; gap: 4px; justify-content: center; margin-top: 3px; pointer-events: auto; }
+.np-tagbtns button { min-width: 30px; height: 26px; padding: 0 6px; border-radius: 99px; font-size: 13px; line-height: 1; background: rgba(6, 4, 22, .88); border-color: rgba(255, 255, 255, .18); color: #fff; }
+.np-tagbtns button.on { border-color: var(--accent); box-shadow: 0 0 10px -2px var(--accent); }
+.np-tagbtns button.ask { border-color: var(--bad); background: rgba(80, 0, 15, .9); }
+.fx-lbl-important .np-labels > .np-tag.important { display: block !important; }
+.fx-noholo .np-labels > .np-tag.important { display: none !important; }
+/* status chips under the floor bar; the warning banner moves one row down so both stay visible */
+.fx-statuschips { position: absolute; z-index: 5; top: 110px; left: 175px; right: 175px; display: flex; gap: 6px; justify-content: center; overflow-x: auto; scrollbar-width: none; padding: 2px; pointer-events: none; }
+.fx-statuschips::-webkit-scrollbar { display: none; }
+.fx-schip { flex: none; pointer-events: auto; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 99px; font-size: 12.5px; white-space: nowrap; background: rgba(10, 8, 30, .82); border-color: rgba(255, 255, 255, .14); backdrop-filter: blur(8px); }
+.fx-schip span { color: #cfe0f4; }
+.fx-schip b { font-weight: 700; color: #fff; }
+.fx-schip.ctl.on { border-color: var(--accent); box-shadow: 0 0 12px -3px var(--accent); }
+.fx-schip.ctl.on span { color: #fff; }
+.fx-schip.ask { border-color: var(--bad); background: rgba(80, 0, 15, .9); }
+.fx-schip.warn.warn { border-color: var(--warn); background: rgba(90, 55, 0, .88); }
+.fx-schip.warn.alarm { border-color: var(--bad); background: rgba(90, 0, 18, .9); animation: np-pulse 1.4s infinite; }
+.fx-schip.warn.info { border-color: #4aa8ff; background: rgba(10, 40, 80, .88); }
+.fx-schip.warn.ok { border-color: rgba(43, 255, 136, .5); }
+.fx-schip.warn span { color: #fff; }
+.fx-schip ha-icon { --mdc-icon-size: 16px; }
+.fx-haschips .fx-alertwrap { top: 150px; }
+.fx-dock-left .fx-statuschips { left: 175px; }
+.fx-card .fx-statuschips { top: 56px; left: 10px; right: 140px; justify-content: flex-start; }
+.fx-card.fx-haschips .fx-alertwrap { top: 96px; }
+.fx-viewbar ~ .fx-statuschips { top: 160px; }
+.light-ui .fx-schip { background: rgba(255, 255, 255, .9); color: #1d2633; border-color: rgba(0, 0, 0, .1); }
+.light-ui .fx-schip span { color: #445; } .light-ui .fx-schip b { color: #1d2633; }
+.light-ui .fx-schip.warn span, .light-ui .fx-schip.warn b { color: #fff; }
+/* phones: chips span the width under the bar, the buttons on the right and the quick switches move down */
+@container fxapp (max-width: 700px) {
+  .fx-statuschips { left: 8px; right: 8px; top: 106px; justify-content: flex-start; }
+  .fx-haschips .fx-right-top, .fx-haschips .fx-quick { top: 148px; }
+  /* the banner sits at the bottom on small apps: keep it there */
+  .fx-haschips .fx-alertwrap, .fx-card.fx-haschips .fx-alertwrap { top: auto; }
+}
+.fx-chipcfg select, .fx-chipcfg input { width: 100%; }
+/* phones upright: the bottom bar takes two rows, so the warning banner goes to the top, under the quick switches / Rundgang */
+@container fxapp (orientation: portrait) and (max-width: 700px) {
+  .fx-alertwrap, .np-app:has(.np-panel) .fx-alertwrap { top: 160px; bottom: auto; left: 8px; right: 8px; }
+  .fx-haschips .fx-alertwrap, .fx-haschips:has(.np-panel) .fx-alertwrap { top: 192px; bottom: auto; }
+  .fx-card .fx-alertwrap { top: 100px; } .fx-card.fx-haschips .fx-alertwrap { top: 140px; }
+}
+.fx-schip.na b { color: var(--dim); font-weight: 400; }
+/* a side panel is open: chips stop before the Rundgang button that moved next to the panel */
+.fx-panel-open .fx-statuschips { right: calc(min(380px, 100cqw - 20px) + 160px); justify-content: flex-start; }
+.fx-dock-left.fx-panel-open .fx-statuschips { right: 175px; left: calc(min(380px, 100cqw - 20px) + 24px); }
+@container fxapp (max-width: 700px) { .fx-panel-open .fx-statuschips { right: 8px; } }
+/* chips always centred – with auto margins instead of justify-content, so a long row still scrolls to its first chip */
+.fx-statuschips, .fx-card .fx-statuschips, .fx-panel-open .fx-statuschips { justify-content: flex-start; }
+.fx-statuschips > .fx-schip:first-child { margin-left: auto; }
+.fx-statuschips > .fx-schip:last-child { margin-right: auto; }
+/* dashboard card: between the floor thumbnails (left) and Rundgang (right), like in the panel */
+.fx-card .fx-statuschips { top: 56px; left: 145px; right: 140px; }
+@container fxapp (max-width: 700px) { .fx-card .fx-statuschips { left: 8px; right: 140px; } }
+.fx-wx { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 4px 0; }
+.fx-wx small { font-size: 11.5px; }
+.fx-display { max-height: calc(100cqh - 170px); overflow-y: auto; }
+/* one camera: a big picture instead of a small tile */
+.np-camwall.one { width: min(960px, calc(100cqw - 20px)); }
+.np-camwall.one .np-camgrid { grid-template-columns: 1fr; }
+/* an open display menu sits above the assist bar and the status chips */
+.fx-bottom:has(.fx-display) { z-index: 9; }
+/* editor on small screens: tool rows fold away, the drawing area gets the room */
+.fx-toolfold { display: none; }
+@container fxapp (max-width: 600px) {
+  .fx-toolfold { display: inline-flex; border-radius: 99px; }
+  .fx-editor.tools-closed .np-etools > :not(.fx-toolfold):not(.fx-rel:nth-child(2)) { display: none; }
+  .fx-props { height: min(270px, 34cqh); }
+}
+/* ===== dashboard cards: one fixed order, whatever the size =====
+   row 1 (top 0): floor bar · row 2 (top 56): status chips left, Rundgang right · row 3: warning banner
+   Designs sits bottom right, and is left out of narrow cards (styles are chosen in the panel). */
+.np-app.fx-card .fx-right-top { top: 56px; right: 14px; }
+.np-app.fx-card .fx-alertwrap { top: 56px; bottom: auto; left: 10px; right: 140px; }
+.np-app.fx-card:has(.fx-thumbs) .fx-alertwrap { left: 145px; }
+.np-app.fx-card.fx-haschips .fx-alertwrap { top: 96px; left: 10px; right: 10px; }
+.np-app.fx-card button.fx-designs { top: auto; bottom: 14px; right: 14px; }
+@container fxapp (max-width: 640px) { .np-app.fx-card button.fx-designs { display: none; } }
+/* without a floor bar everything moves up one row */
+.np-app.fx-card:not(:has(.fx-floorbar)) .fx-right-top, .np-app.fx-card:not(:has(.fx-floorbar)) .fx-statuschips { top: 10px; }
+.np-app.fx-card:not(:has(.fx-floorbar)) .fx-alertwrap { top: 10px; }
+.np-app.fx-card.fx-haschips:not(:has(.fx-floorbar)) .fx-alertwrap { top: 50px; }
+/* very low apps (short cards): the 3D floor cards would sit on the chips and the warning banner */
+@container fxapp (max-height: 320px) { .np-labels > .np-floor-card { display: none !important; } }
 
-.np-app .cc-plan-menu { top:50px; left:min(12%,max(0px,100% - 230px)); max-height:65%; overflow:auto; }
-.fx-narrow .np-app .fx-top { padding-left:52px; }
-.cc-rooms .cc-cooperate { display:grid; gap:9px; padding:14px; background:var(--bg); border:1px solid var(--line); border-radius:14px; }
-.cc-cooperate button { white-space:normal; }
-.cc-auto { border:1px solid var(--line); padding:12px; border-radius:12px; margin-block:14px; }
-.cc-auto summary { cursor:pointer; font-weight:650; padding:5px 0; }
-.cc-auto fieldset { display:grid; gap:12px; min-width:0; border:0; margin:0; padding:10px 0; }
-.cc-auto label { display:block; margin-top:5px; overflow-wrap:anywhere; }
-.cc-auto select, .cc-auto input[type=number] { width:100%; margin-top:4px; }
-.cc-auto small { color:var(--dim); }
-.cc-auto details { border-top:1px solid var(--line); padding-top:5px; }
-.cc-auto input[type=checkbox] { margin-right:7px; accent-color:var(--accent); }
+/* robot vacuum card (1.10) */
+.fx-vac { width: min(560px, calc(100cqw - 20px)); display: flex; flex-direction: column; gap: 12px; }
+.fx-vac header { margin-bottom: 0; }
+.fx-vac h4 { margin: 0 0 6px; font-size: 13px; color: var(--dim); font-weight: 600; }
+.fx-vac-status { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+.fx-vac-status > span { padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
+.fx-vac-state.cleaning, .fx-vac-state.returning { border-color: var(--accent) !important; color: var(--accent); }
+.fx-vac-state.error, .fx-vac-err { border-color: #ff5a6e !important; color: #ff8a98; }
+.fx-vac-main { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.fx-vac-main button { padding: 10px 8px; font-size: 14px; }
+.fx-vac-main button:disabled, .fx-vac button:disabled { opacity: .45; cursor: default; }
+.fx-vac-map { margin: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+.fx-vac-map img, .fx-vac-map .np-cam-demo { display: block; width: 100%; max-height: 42cqh; object-fit: contain; }
+.fx-vac-map figcaption { font-size: 11.5px; color: var(--dim); padding: 4px 8px; background: var(--panel); }
+.fx-vac-rooms { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.fx-vac .fx-seg { flex-wrap: wrap; }
+.fx-vac-more summary { cursor: pointer; font-size: 13px; color: var(--dim); font-weight: 600; padding: 4px 0; }
+.fx-vac-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 12px; padding-top: 6px; }
+.fx-vac-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.fx-vac-grid label.np-check { flex-direction: row; align-items: center; }
+.fx-vac-parts { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }
+.fx-vac-parts > div { display: grid; grid-template-columns: 120px 1fr 44px auto; gap: 8px; align-items: center; font-size: 12.5px; }
+.fx-vac-parts i { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.fx-vac-parts b { display: block; height: 100%; background: var(--accent); }
+.fx-vac-parts .low b { background: #ff8a3d; }
+.fx-vac-parts em { font-style: normal; text-align: right; }
+.fx-vac .fx-chip.ask { border-color: #ff8a3d; color: #ff8a3d; }
+.np-btns .fx-vac-open { font-weight: 700; }
+@container fxapp (max-width: 460px) { .fx-vac-parts > div { grid-template-columns: 90px 1fr 40px; } .fx-vac-parts > div .fx-chip { grid-column: 1 / -1; justify-self: start; } }
+.fx-vac .fx-chip, .fx-vac .fx-seg button:not(.sel) { color: inherit; background: rgba(127, 127, 127, .16); border: 1px solid var(--line); }
+.fx-vac .fx-chip.sel { background: var(--accent); color: #06121a; border-color: var(--accent); }
+/* Haushalt Pro – „Hier saugen“: hint bar while a spot is asked for */
+.np-spotbar { position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); bottom: 70px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px); background: var(--panel); border: 1px solid #2bff88; border-radius: 12px; padding: 8px 12px; color: var(--text, #e8f6ff); box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+.np-spotbar span { font-size: 13px; }
+.np-view3d.fx-spotmode canvas { cursor: crosshair; }
+.fx-vac-cal { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 6px; align-items: end; grid-column: 1 / -1; }
+.fx-vac-cal label { display: flex; flex-direction: column; font-size: 12px; }
+.fx-vac-cal input { width: 100%; min-width: 0; }
+/* Heizung (1.12): button at the room name, tappable thermostat pins, popup and panel */
+.np-room-label .np-heat { pointer-events: auto; cursor: pointer; margin-left: 4px; padding: 1px 7px; border-radius: 99px; border: 1px solid rgba(255, 159, 67, .55); background: rgba(40, 18, 6, .75); color: #ffd2a8; font: inherit; font-size: .92em; }
+.np-room-label .np-heat.heating { border-color: #ff7a2a; color: #fff; background: rgba(255, 106, 26, .55); box-shadow: 0 0 10px rgba(255, 106, 26, .55); }
+.np-room-label .np-heat.off { opacity: .7; border-color: rgba(160, 170, 190, .5); color: #c9d2e3; background: rgba(20, 24, 36, .7); }
+.np-badge.pin.tap { pointer-events: auto; cursor: pointer; }
+.fx-heatpop { width: 300px; max-height: 70cqh; overflow: auto; z-index: 14; }
+.fx-heatpop-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.fx-climate { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 6px 0; background: rgba(255, 255, 255, .03); }
+.fx-climate.heating { border-color: rgba(255, 122, 42, .7); box-shadow: inset 0 0 0 1px rgba(255, 122, 42, .25); }
+.fx-climate.dim { opacity: .55; }
+.fx-clim-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.fx-clim-head .np-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-clim-now { color: var(--dim); font-size: 12px; white-space: nowrap; }
+.fx-clim-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.fx-clim-btn { width: 36px; height: 36px; border-radius: 50%; font-size: 20px; line-height: 1; }
+.fx-clim-target { font-size: 22px; min-width: 64px; text-align: center; }
+.fx-climate.off .fx-clim-target { color: var(--dim); font-size: 17px; }
+.fx-clim-act { color: #ff9f43; font-size: 12px; }
+.fx-clim-modes { flex-wrap: wrap; }
+.fx-clim-preset { display: flex; gap: 8px; align-items: center; font-size: 12px; margin-top: 6px; }
+.fx-linkbtn { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+
+/* ===== Zuhause (1.13): lights, heating, blinds and scenes of the whole home ===== */
+.fx-hometabs { width: 100%; margin: 2px 0 10px; }
+.fx-hometabs button { flex: 1; white-space: nowrap; padding: 6px 4px; }
+.fx-homeh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 6px; }
+.fx-homeh .np-btns button { padding: 3px 10px; }
+.fx-homeall { margin-top: 0; }
+.fx-homeall button { flex: 1; }
+
+/* ===== Apple-Stil (1.13): menus, panels and the editor look like iOS/macOS – same functions, only the look =====
+   materials: frosted glass (--ap-glass) with a hairline edge, no neon glow on the chrome (the 3D designs keep theirs);
+   controls: grey fills, a blue tint for the selected item, segmented controls with a raised thumb, green switches */
+.np-app, .np-connect {
+  --ap-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI Variable Text', 'Segoe UI', system-ui, Roboto, sans-serif;
+  --ap-tint: #0a84ff; --ap-tint-text: #fff; --ap-green: #30d158; --ap-orange: #ff9f0a; --ap-red: #ff453a;
+  --ap-rgb: 30, 30, 34; --ap-alpha: .74;
+  --ap-glass: rgba(var(--ap-rgb), var(--ap-alpha)); --ap-bar: rgba(var(--ap-rgb), var(--ap-alpha)); --ap-solid: rgb(var(--ap-rgb));
+  --ap-fill: rgba(118, 118, 128, .26); --ap-fill-2: rgba(118, 118, 128, .18); --ap-fill-3: rgba(118, 118, 128, .1);
+  --ap-row: rgba(255, 255, 255, .06); --ap-sep: rgba(84, 84, 88, .55); --ap-edge: rgba(255, 255, 255, .1);
+  --ap-label: #f5f5f7; --ap-label-2: rgba(235, 235, 245, .62); --ap-thumb: #636366;
+  --ap-shadow: 0 12px 40px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .25);
+  --ap-blur: blur(28px) saturate(180%);
+  --dim: var(--ap-label-2);
+  font-family: var(--ap-font); -webkit-font-smoothing: antialiased;
+}
+.np-app.fx-ui-light {
+  --ap-tint: #007aff; --ap-green: #34c759; --ap-orange: #ff9500; --ap-red: #ff3b30;
+  --ap-fill: rgba(118, 118, 128, .16); --ap-fill-2: rgba(118, 118, 128, .11); --ap-fill-3: rgba(118, 118, 128, .07);
+  --ap-row: rgba(255, 255, 255, .85); --ap-sep: rgba(60, 60, 67, .2); --ap-edge: rgba(0, 0, 0, .07);
+  --ap-label: #1d1d1f; --ap-label-2: rgba(60, 60, 67, .62); --ap-thumb: #fff;
+  --ap-shadow: 0 12px 40px rgba(0, 0, 0, .16), 0 2px 8px rgba(0, 0, 0, .08);
+}
+.np-app button, .np-app input, .np-app select, .np-app textarea, .np-connect button, .np-connect input, .np-connect textarea { font-family: var(--ap-font); }
+
+/* buttons: grey fill, no border, no glow (labels in the 3D view keep their own look) */
+.np-app :where(button) { background: var(--ap-fill-2); border: 1px solid transparent; border-radius: 10px; color: inherit; }
+.np-app button:hover:not(.np-labels button) { box-shadow: none; border-color: transparent; }
+.np-app :where(button):hover { background: var(--ap-fill); }
+.np-app :where(button):is(.sel, .on) { background: var(--ap-tint); border-color: transparent; color: var(--ap-tint-text); box-shadow: none; }
+.np-app button:not(.np-labels button):not(:disabled):active { transform: scale(.97); }
+.np-app button:focus-visible { outline: 2px solid var(--ap-tint); outline-offset: 2px; }
+.np-app button.danger { color: var(--ap-red); background: color-mix(in srgb, var(--ap-red) 14%, transparent); border-color: transparent; }
+.np-app .np-primary, .np-connect .np-primary { background: var(--ap-tint); color: #fff; border-color: transparent; font-weight: 600; box-shadow: none; }
+.np-app input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), .np-app select, .np-app textarea { background: var(--ap-fill-2); border: 1px solid transparent; border-radius: 10px; color: inherit; }
+.np-app input:focus, .np-app select:focus, .np-app textarea:focus { border-color: var(--ap-tint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ap-tint) 30%, transparent); }
+.np-app input[type=checkbox], .np-app input[type=radio], .np-app input[type=range] { accent-color: var(--ap-tint); }
+/* switches */
+.np-app .np-tog { width: 46px; height: 28px; border-radius: 99px; background: var(--ap-fill); border: 0; }
+.np-app .np-tog i { top: 2px; left: 2px; width: 24px; height: 24px; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, .3); }
+.np-app .np-tog.on, .np-app .np-tog.on:hover { background: var(--ap-green); }
+.np-app .np-tog.on i { left: 20px; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, .3); }
+/* sliders: thin track, white knob */
+.np-app .np-slider { height: 4px; background: linear-gradient(90deg, var(--c, var(--ap-tint)), var(--ap-fill)); }
+.np-app .np-slider::-webkit-slider-thumb { width: 24px; height: 24px; background: #fff; box-shadow: 0 2px 7px rgba(0, 0, 0, .35), 0 0 0 .5px rgba(0, 0, 0, .1); }
+.np-app .np-slider::-moz-range-thumb { width: 24px; height: 24px; box-shadow: 0 2px 7px rgba(0, 0, 0, .35); }
+/* segmented controls: grey track, raised thumb */
+.np-app .fx-seg { background: var(--ap-fill-2); border: 0; border-radius: 9px; padding: 2px; gap: 0; }
+.np-app .fx-seg button { border-radius: 7px; color: var(--ap-label); background: transparent; font-weight: 500; }
+.np-app .fx-seg button.sel, .np-app .fx-vac .fx-seg button.sel { background: var(--ap-thumb); color: var(--ap-label); font-weight: 600; box-shadow: 0 3px 8px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .05); }
+.np-app .fx-chip { background: var(--ap-fill-2); border: 0; color: var(--ap-label); }
+.np-app .fx-chip.sel { background: var(--ap-tint); color: #fff; }
+/* materials: menus, popovers and panels are frosted glass with a hairline edge */
+.np-app :is(.np-panel, .fx-display, .np-menu, .fx-pop, .fx-menu-pop, .fx-ctx, .np-quick, .np-modal-box, .fx-empty, .np-assist, .np-search, .np-toast) {
+  background: var(--ap-glass); border: .5px solid var(--ap-edge); box-shadow: var(--ap-shadow); backdrop-filter: var(--ap-blur); -webkit-backdrop-filter: var(--ap-blur); color: var(--ap-label);
+}
+.np-app .np-panel { border-radius: 22px; padding: 16px; }
+.np-app :is(.fx-display, .np-menu, .fx-pop, .fx-menu-pop, .fx-ctx, .np-quick) { border-radius: 14px; }
+.np-app .np-modal-box { border-radius: 22px; }
+.np-app :is(.np-panel h2, .np-modal-box h2, .fx-empty h2) { color: var(--ap-label); text-shadow: none; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.np-app :is(.np-panel h3, .np-panel h4, .fx-display h4, .np-form h4, .np-lib h4, .fx-vac h4) { color: var(--ap-label-2); text-shadow: none; font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.np-app :is(.fx-homeh, .fx-sec h4) .fx-linkbtn { text-transform: none; letter-spacing: -.01em; font-size: 15px; font-weight: 600; color: var(--ap-label); background: none; }
+.np-app .np-x { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: var(--ap-fill); color: var(--ap-label-2); font-size: 13px; font-weight: 700; display: inline-grid; place-items: center; flex: none; }
+/* menu rows like a macOS menu: full width, tint on hover */
+.np-app :is(.fx-menu-pop, .fx-pop, .fx-ctx, .np-menu) button { background: transparent; border-radius: 8px !important; }
+.np-app :is(.fx-menu-pop, .fx-pop, .fx-ctx, .np-menu) button:hover:not(:disabled) { background: var(--ap-tint); color: #fff; }
+.np-app :is(.fx-menu-pop, .fx-pop) hr { border-top: .5px solid var(--ap-sep); }
+/* inset grouped list rows */
+.np-app :is(.np-ctl, .np-list > .np-row, .fx-climate, .fx-light) { background: var(--ap-row); border: 0; border-radius: 12px; }
+.np-app .fx-climate.heating { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ap-orange) 70%, transparent); }
+.np-app .fx-clim-act { color: var(--ap-orange); }
+.np-app .np-row.on .np-ico { filter: none; }
+
+/* bars and floating buttons over the 3D view */
+.np-app .fx-top { background: var(--ap-bar); border-bottom: .5px solid var(--ap-sep); backdrop-filter: var(--ap-blur); -webkit-backdrop-filter: var(--ap-blur); }
+.np-app .fx-brand { text-shadow: none; font-weight: 700; letter-spacing: -.02em; color: var(--ap-label); }
+.np-app .fx-tabs { background: var(--ap-fill-2); border-radius: 9px; padding: 2px; gap: 0; }
+.np-app .fx-tabs button { border-radius: 7px; padding: 5px 14px; color: var(--ap-label); font-weight: 500; background: transparent; }
+.np-app .fx-tabs button.sel { background: var(--ap-thumb); color: var(--ap-label); font-weight: 600; box-shadow: 0 3px 8px rgba(0, 0, 0, .14); }
+.np-app .fx-floorbar { background: transparent; }
+.np-app.fx-barwrap .fx-floorbar { background: var(--ap-bar); backdrop-filter: var(--ap-blur); -webkit-backdrop-filter: var(--ap-blur); }
+.np-app :is(.fx-chips button, .fx-burger, .fx-round, .fx-pill, button.fx-designs, .fx-allbtn, .fx-thumb, .fx-thumbfold, .fx-quick, .np-demo-badge, .fx-planpick > button) {
+  background: var(--ap-glass); border: .5px solid var(--ap-edge); color: var(--ap-label); backdrop-filter: var(--ap-blur); -webkit-backdrop-filter: var(--ap-blur); box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
+}
+.np-app :is(.fx-chips button.sel, .fx-pill.sel, .fx-round.sel, button.fx-designs.sel, .fx-burger.sel) { background: var(--ap-tint); color: #fff; font-weight: 600; border-color: transparent; box-shadow: 0 4px 14px color-mix(in srgb, var(--ap-tint) 35%, transparent); }
+.np-app :is(.fx-thumb.sel, .fx-allbtn.sel) { color: var(--ap-label); box-shadow: 0 0 0 2px var(--ap-tint), 0 4px 14px rgba(0, 0, 0, .22); }
+.np-app .fx-thumb small { color: var(--ap-label-2); }
+.np-app .fx-sep { color: var(--ap-label-2); }
+.np-app .fx-pill { font-weight: 500; padding: 8px 15px; }
+.np-app .fx-quick button { background: transparent; box-shadow: none; }
+.np-app .fx-quick button.on { color: #fff; background: var(--ap-tint); box-shadow: none; }
+.np-app .fx-schip { background: var(--ap-glass); border: .5px solid var(--ap-edge); backdrop-filter: var(--ap-blur); -webkit-backdrop-filter: var(--ap-blur); }
+.np-app .fx-schip span { color: var(--ap-label-2); } .np-app .fx-schip b { color: var(--ap-label); }
+.np-app .fx-schip.ctl.on { background: var(--ap-tint); box-shadow: none; } .np-app .fx-schip.ctl.on :is(span, b) { color: #fff; }
+.np-app .fx-schip.warn.warn { background: color-mix(in srgb, var(--ap-orange) 85%, #000); }
+.np-app .fx-schip.warn.alarm { background: color-mix(in srgb, var(--ap-red) 88%, #000); }
+.np-app .fx-schip.warn.info { background: color-mix(in srgb, var(--ap-tint) 80%, #000); }
+.np-app .fx-schip.warn :is(span, b) { color: #fff; }
+.np-app .fx-schip.ask { background: color-mix(in srgb, var(--ap-red) 75%, #000); }
+
+/* editor: grouped sidebars and inspector like a Mac app */
+.np-app .np-editor { background: var(--ap-solid); }
+.np-app .np-etools { background: var(--ap-bar); border-bottom: .5px solid var(--ap-sep); backdrop-filter: var(--ap-blur); -webkit-backdrop-filter: var(--ap-blur); }
+.np-app .np-tgroup { border: 0; background: var(--ap-fill-2); border-radius: 10px; padding: 2px; gap: 1px; }
+.np-app .np-tgroup button { background: transparent; border-radius: 8px !important; }
+.np-app .fx-editor .np-tgroup button.sel { background: var(--ap-thumb); color: var(--ap-label); box-shadow: 0 3px 8px rgba(0, 0, 0, .14); }
+.np-app .fx-editor .np-etools > .fx-rel > button { background: var(--ap-fill-2); border-radius: 99px; }
+.np-app :is(.np-eleft, .np-eright) { background: color-mix(in srgb, var(--ap-solid) 92%, #888); border-color: var(--ap-sep); }
+.np-app .fx-props { background: var(--ap-solid); border-top: .5px solid var(--ap-sep); color: var(--ap-label); }
+.np-app .np-tabs { border-bottom: .5px solid var(--ap-sep); gap: 2px; padding: 8px 10px; }
+.np-app .np-tabs button { background: transparent; border-radius: 8px; color: var(--ap-label-2); font-weight: 500; }
+.np-app .np-tabs button.sel { background: var(--ap-fill); color: var(--ap-label); box-shadow: none; }
+.np-app .np-form > label, .np-app .fx-props .fx-cols label { color: var(--ap-label-2); }
+.np-app .np-svg { background: radial-gradient(ellipse at center, #26262a, #161618); }
+.np-app .fx-locked { background: color-mix(in srgb, var(--ap-orange) 25%, #1c1c1e); border-bottom: .5px solid var(--ap-orange); }
+
+/* phones and narrow apps: sheets from the bottom (with a grabber), one bottom bar, nothing hanging off the side */
+@container fxapp (orientation: portrait) and (max-width: 900px) {
+  .np-app .np-panel { border-radius: 22px 22px 0 0; padding-top: 22px; max-height: 72%; }
+  .np-app .np-panel::before { content: ''; position: absolute; top: 7px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 99px; background: var(--ap-fill); }
+}
+@container fxapp (max-width: 600px) {
+  /* the floor cards in 3D would hang off the left edge – the floor bar does the same job */
+  .np-labels > .np-floor-card { display: none !important; }
+  .np-app .np-panel h2 { font-size: 20px; }
+}
+@container fxapp (orientation: portrait) and (max-width: 700px) {
+  /* one bottom bar over the full width; the display menu becomes a sheet from the bottom */
+  .np-app:not(.fx-card) .fx-bottom { left: 8px; right: 8px; bottom: 10px; transform: none; flex-wrap: nowrap; justify-content: center; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+  .np-app:not(.fx-card) .fx-bottom::-webkit-scrollbar { display: none; }
+  .np-app:not(.fx-card) .fx-bottom > * { flex: none; }
+  .np-app:not(.fx-card) .fx-bottom:has(.fx-display) { overflow: visible; }
+  .np-app:not(.fx-card) .fx-bottom .fx-rel { position: static; }
+  .np-app:not(.fx-card) .fx-display { position: fixed; left: 0; right: 0; bottom: 0; transform: none; width: auto; min-width: 0; max-width: none; max-height: 70cqh; border-radius: 22px 22px 0 0; padding: 22px 14px 16px; z-index: 20; }
+  .np-app:not(.fx-card) .fx-display::before { content: ''; position: absolute; top: 7px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 99px; background: var(--ap-fill); }
+  .np-app:not(.fx-card) .fx-left-bottom { bottom: 62px; gap: 6px; }
+  .np-app:not(.fx-card) .fx-left-bottom .fx-round { width: 36px; height: 36px; }
+  .np-app:not(.fx-card) button.fx-designs { bottom: 62px; top: auto; }
+  .np-app .np-demo-badge { bottom: 108px; right: 10px; font-size: 11px; }
+  .np-app .fx-pill { padding: 8px 13px; }
+}
+/* the editor's tool bar is frosted glass: keep its menus above the drawing area */
+.np-app .np-etools { position: relative; z-index: 25; }
+/* small dashboard cards: Zuhause would push the bottom bar onto the round buttons (like Designs, it stays in the panel) */
+@container fxapp (max-width: 640px) { .np-app.fx-card .fx-homebtn { display: none; } }
+
+/* ===== Liquid Glass (1.14, wie Apple iOS 26): clear glass that bends the light – a bright rim on top, a soft sheen,
+   strong saturation behind it, capsule shapes. How see-through it is: Editor → Plan → Aussehen (--ap-alpha) ===== */
+.np-app.fx-liquid { --ap-blur: blur(14px) saturate(210%) brightness(1.06); --ap-rim: rgba(255, 255, 255, .5); --ap-rim-2: rgba(255, 255, 255, .14); --ap-sheen: rgba(255, 255, 255, .16); }
+.np-app.fx-liquid.fx-ui-light { --ap-rim: rgba(255, 255, 255, .95); --ap-rim-2: rgba(255, 255, 255, .5); --ap-sheen: rgba(255, 255, 255, .45); }
+.np-app.fx-liquid :is(.np-panel, .fx-display, .np-menu, .fx-pop, .fx-menu-pop, .fx-ctx, .np-quick, .np-modal-box, .fx-empty, .np-assist, .np-search, .np-toast,
+  .fx-chips button:not(.sel), .fx-burger, .fx-round:not(.sel), .fx-pill:not(.sel), button.fx-designs:not(.sel), .fx-allbtn, .fx-thumb, .fx-thumbfold, .fx-quick, .np-demo-badge, .fx-planpick > button, .fx-schip:not(.on):not(.warn):not(.ask), .fx-top, .np-etools) {
+  background: linear-gradient(160deg, var(--ap-sheen), transparent 38%, transparent 70%, color-mix(in srgb, var(--ap-sheen) 50%, transparent)), var(--ap-glass);
+  border: 1px solid var(--ap-rim-2);
+  box-shadow: inset 0 1px 0 var(--ap-rim), inset 0 -1px 1px rgba(255, 255, 255, .06), inset 1px 0 0 var(--ap-rim-2), inset -1px 0 0 var(--ap-rim-2), 0 10px 34px rgba(0, 0, 0, .26), 0 1px 3px rgba(0, 0, 0, .12);
+  backdrop-filter: var(--ap-blur); -webkit-backdrop-filter: var(--ap-blur);
+}
+.np-app.fx-liquid :is(.fx-top, .np-etools) { border-width: 0 0 1px; border-radius: 0; }
+.np-app.fx-liquid .np-panel { border-radius: 30px; }
+.np-app.fx-liquid :is(.fx-display, .np-menu, .fx-pop, .fx-menu-pop, .fx-ctx, .np-quick) { border-radius: 22px; }
+.np-app.fx-liquid :is(.fx-round, .fx-pill, .fx-chips button, button.fx-designs, .fx-burger) { border-radius: 99px; }
+/* selected items: tinted glass with the same rim */
+.np-app.fx-liquid :is(.fx-chips button.sel, .fx-pill.sel, .fx-round.sel, button.fx-designs.sel, .fx-burger.sel, .fx-chip.sel, .fx-schip.ctl.on, .fx-quick button.on) {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .35), transparent 45%), color-mix(in srgb, var(--ap-tint) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 6px 20px color-mix(in srgb, var(--ap-tint) 40%, transparent);
+}
+/* segmented controls and rows sit in the glass like lenses */
+.np-app.fx-liquid :is(.fx-seg, .fx-tabs, .np-tgroup) { background: rgba(var(--ap-rgb), .35); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .18), inset 0 -1px 0 var(--ap-rim-2); border-radius: 99px; }
+.np-app.fx-liquid :is(.fx-seg, .fx-tabs, .np-tgroup) button { border-radius: 99px !important; }
+.np-app.fx-liquid :is(.fx-seg button.sel, .fx-tabs button.sel, .fx-editor .np-tgroup button.sel) { background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .08)), var(--ap-thumb); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 10px rgba(0, 0, 0, .2); }
+.np-app.fx-liquid :is(.np-ctl, .np-list > .np-row, .fx-climate, .fx-light) { background: rgba(255, 255, 255, .07); box-shadow: inset 0 1px 0 var(--ap-rim-2); border-radius: 18px; }
+.np-app.fx-liquid.fx-ui-light :is(.np-ctl, .np-list > .np-row, .fx-climate, .fx-light) { background: rgba(255, 255, 255, .55); }
+.np-app.fx-liquid :where(.np-panel, .fx-display) :where(button):not(.np-tog):not(.np-x):not(.sel):not(.on) { background: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 var(--ap-rim-2); border-radius: 99px; }
+.np-app.fx-liquid.fx-ui-light :where(.np-panel, .fx-display) :where(button):not(.np-tog):not(.np-x):not(.sel):not(.on) { background: rgba(255, 255, 255, .6); }
+/* the text stays readable on very clear glass */
+.np-app.fx-liquid.fx-ui-dark :is(.np-panel, .fx-display, .fx-pill, .fx-chips button, .fx-round, button.fx-designs, .fx-schip, .fx-top, .np-etools) { text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.np-app.fx-liquid.fx-ui-light :is(.np-panel, .fx-display, .fx-pill, .fx-chips button, .fx-round, button.fx-designs, .fx-schip, .fx-top, .np-etools) { text-shadow: 0 1px 1px rgba(255, 255, 255, .6); }
+/* the editor's side panels and inspector stay solid enough to work in */
+.np-app.fx-liquid .fx-props, .np-app.fx-liquid :is(.np-eleft, .np-eright) { background: color-mix(in srgb, var(--ap-solid) 94%, transparent); }
+
+/* Editor → Plan → Aussehen */
+.fx-lookset .fx-seg { align-self: flex-start; flex-wrap: wrap; }
+.fx-lookset .fx-colorrow { display: flex; gap: 8px; align-items: center; }
+.fx-lookset .fx-colorrow input[type=color] { width: 44px; height: 30px; padding: 2px; border-radius: 8px; }
+.fx-lookset .fx-colorrow span { flex: 1; color: var(--ap-label); font-size: 13px; }
+.fx-lookset .fx-range { display: flex; gap: 10px; align-items: center; }
+.fx-lookset .fx-range input { flex: 1; }
+.fx-lookset .fx-range b { min-width: 42px; text-align: right; color: var(--ap-label); }
+.fx-lookprev { height: 54px; border-radius: 16px; background: linear-gradient(120deg, #4f8fd6, #c86fd2 45%, #f3b552); position: relative; overflow: hidden; }
+.fx-lookprev i { position: absolute; inset: 9px 30px; border-radius: 99px; display: grid; place-items: center; font-style: normal; font-weight: 600; font-size: 13px; color: var(--ap-label);
+  background: var(--ap-glass); backdrop-filter: var(--ap-blur); -webkit-backdrop-filter: var(--ap-blur); border: 1px solid var(--ap-edge); }
+.np-app.fx-liquid .fx-lookprev i { background: linear-gradient(160deg, var(--ap-sheen), transparent 40%), var(--ap-glass); border-color: var(--ap-rim-2); box-shadow: inset 0 1px 0 var(--ap-rim); }
+
+/* ===== 1.15: design of the house in the editor (beside the 3D and in Plan → Aussehen) ===== */
+.fx-designpick { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.fx-designpick select { width: 100%; }
+.fx-designpick.compact { position: absolute; z-index: 3; left: 8px; right: 8px; top: 8px; flex-direction: row; align-items: center; margin: 0; }
+.fx-designpick.compact select { flex: 1; min-width: 0; }
+.fx-designpick.compact select, .fx-designpick.compact button { background: var(--ap-glass, rgba(20, 20, 24, .7)); backdrop-filter: var(--ap-blur, blur(12px)); -webkit-backdrop-filter: var(--ap-blur, blur(12px)); border: 1px solid var(--ap-edge, rgba(255, 255, 255, .12)); border-radius: 99px; padding: 6px 12px; white-space: nowrap; }
+.fx-editor .np-ebody { position: relative; }
+.fx-estyle { position: absolute; z-index: 30; top: 10px; left: 10px; bottom: 10px; width: min(380px, calc(100% - 20px)); } /* left, over the plan: the 3D beside it shows every change */
+.np-app .fx-sl2 .np-slider::-webkit-slider-thumb { width: 18px; height: 18px; }
+.np-app .fx-sl2 { padding: 3px 0; }
+.fx-estyle > .np-panel { position: absolute; inset: 0; width: auto; max-height: none; top: 0; }
+@container fxapp (orientation: portrait) and (max-width: 900px) { .fx-estyle { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 70%; } .fx-estyle > .np-panel { border-radius: 22px 22px 0 0; } }
+
+/* ===== 1.16: Bedienelemente anordnen – moved controls (.fx-free, centred on their position) and the drag handles ===== */
+.fx-free { position: absolute; z-index: 6; transform: translate(-50%, -50%); }
+.fx-free:has(.fx-display) { z-index: 9; }
+.fx-free > :is(.fx-right-top, .fx-left-bottom, button.fx-designs, .fx-clock, .fx-statuschips, .fx-quick) { position: static !important; inset: auto !important; transform: none !important; margin: 0; }
+.fx-free > .fx-statuschips { width: max-content; max-width: 92cqw; }
+.fx-free > .fx-statuschips > .fx-schip:first-child, .fx-free > .fx-statuschips > .fx-schip:last-child { margin: 0; }
+.fx-free > .fx-clock { pointer-events: none; }
+.fx-free.fx-open-down .fx-display { bottom: auto; top: 46px; }
+.fx-arrange { position: absolute; inset: 0; z-index: 50; touch-action: none; }
+.fx-grip { position: absolute; border: 2px dashed var(--ap-tint, #0a84ff); border-radius: 14px; background: color-mix(in srgb, var(--ap-tint, #0a84ff) 12%, transparent); cursor: grab; touch-action: none; }
+.fx-grip:active { cursor: grabbing; background: color-mix(in srgb, var(--ap-tint, #0a84ff) 24%, transparent); }
+.fx-grip.moved { border-style: solid; }
+.fx-grip > span { position: absolute; left: 6px; top: -11px; padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; white-space: nowrap; color: #fff; background: var(--ap-tint, #0a84ff); pointer-events: none; }
+.fx-grip > button { position: absolute; right: -10px; top: -12px; width: 24px; height: 24px; padding: 0; border-radius: 50%; font-size: 13px; background: var(--ap-tint, #0a84ff) !important; color: #fff; }
+.fx-arrangebar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 51; display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; padding: 14px 18px; max-width: calc(100% - 24px); border-radius: 22px;
+  background: var(--ap-glass, rgba(30, 30, 34, .8)); color: var(--ap-label, #fff); border: 1px solid var(--ap-edge, rgba(255, 255, 255, .12)); box-shadow: var(--ap-shadow); backdrop-filter: var(--ap-blur); -webkit-backdrop-filter: var(--ap-blur); }
+.fx-arrangebar small { color: var(--ap-label-2, #aaa); }
+.fx-arrangebar .np-actions { justify-content: center; margin-bottom: 0; }
+.fx-editor .fx-arrangebtn { border-radius: 99px; }
+
+/* ===== 1.17: drop-down lists (<select>) follow the menu look – the browser drew them light grey with white text ===== */
+.np-app, .np-connect { color-scheme: dark; }
+.np-app.fx-ui-light { color-scheme: light; }
+.np-app select { background-color: color-mix(in srgb, var(--ap-solid, #1e1e22) 82%, #808080); color: var(--ap-label, #f5f5f7); }
+.np-app select option, .np-app select optgroup { background-color: var(--ap-solid, #1e1e22); color: var(--ap-label, #f5f5f7); }
+.np-app select option:checked { background-color: var(--ap-tint, #0a84ff); color: #fff; }
+.np-app select option:disabled { color: var(--ap-label-2, #999); }
+
+/* ===== 1.17: Medien-Karte (TV / Lautsprecher antippen) ===== */
+.fx-media { width: min(560px, calc(100cqw - 20px)); display: flex; flex-direction: column; gap: 12px; }
+.fx-media-h { display: flex; justify-content: space-between; gap: 8px; }
+.fx-media-h h2 { margin: 0; }
+.fx-media-state.playing { color: var(--ap-green, #30d158); } .fx-media-state.paused { color: var(--ap-orange, #ff9f0a); }
+.fx-media-players { flex-wrap: wrap; align-self: flex-start; }
+.fx-media-now { display: flex; gap: 14px; align-items: center; }
+.fx-media-pic { width: 120px; height: 120px; flex: none; object-fit: cover; border-radius: 16px; background: var(--ap-fill, #333); box-shadow: 0 6px 20px rgba(0, 0, 0, .3); }
+.fx-media-pic.none { display: grid; place-items: center; font-size: 40px; color: var(--ap-label-2, #aaa); }
+.fx-media-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.fx-media-meta b { font-size: 18px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fx-media-meta small { color: var(--ap-label-2, #aaa); }
+.fx-media-prog { position: relative; height: 4px; border-radius: 99px; background: var(--ap-fill, #444); margin: 8px 0 14px; }
+.fx-media-prog i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--ap-label, #fff); }
+.fx-media-prog small { position: absolute; left: 0; top: 7px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.fx-media-main { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.fx-media-main button { width: 50px; height: 50px; padding: 0; border-radius: 50%; font-size: 20px; }
+.fx-media-main .fx-media-play { width: 64px; height: 64px; font-size: 26px; }
+.np-app .fx-media-main .fx-media-power.on { color: var(--ap-red, #ff453a); }
+.fx-media-vol { display: flex; align-items: center; gap: 8px; }
+.fx-media-vol input { flex: 1; }
+.fx-media-vol button { width: 38px; height: 38px; padding: 0; border-radius: 50%; }
+.fx-media-vol b { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+.fx-media-sec h4 { margin: 4px 0 8px; }
+.fx-media-q { width: 100%; margin-bottom: 8px; }
+.fx-media-src { display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow-y: auto; }
+.fx-media-src button { border-radius: 99px; padding: 6px 12px; }
+@container fxapp (max-width: 460px) { .fx-media-pic { width: 84px; height: 84px; } .fx-media-main button { width: 44px; height: 44px; } }
+
+/* 1.18: fingers on labels, pins and glass cards zoom and turn the house too (scene3d hands them to the picture) */
+.np-labels > * { touch-action: none; }
+
+/* 1.19.1: upright apps 700–900 px wide (tablet portrait, panel beside the HA sidebar): the floor pictures sit in one row at
+   the bottom, right of the round buttons – with the energy module (.below) they were pulled from 160 px down to the bottom,
+   and "Alle Etagen" stretched over the whole height as an empty glass pane */
+@container fxapp (orientation: portrait) and (max-width: 900px) {
+  .fx-thumbs, .fx-thumbs.below { top: auto; bottom: 64px; left: 70px; right: 8px; max-height: none; align-items: flex-end; }
+  .fx-thumbs > .fx-allbtn { align-self: flex-end; }
+}
+
+/* 1.20: floor / paving picker with a preview of the structure in its colour */
+.fx-surface { display: flex; flex-direction: column; gap: 6px; }
+.fx-surface > label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ap-label-2, var(--dim)); }
+.fx-surface-row { display: flex; gap: 10px; align-items: center; }
+.fx-surface-prev { flex: none; width: 64px; height: 64px; border-radius: 12px; background-size: 64px 64px; background-blend-mode: multiply; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 2px 8px rgba(0, 0, 0, .3); }
+.fx-surface-opts { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.fx-surface-opts .fx-inline { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ap-label-2, var(--dim)); }

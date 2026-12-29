@@ -7,4 +7,4 @@
 
 - NeonPlan 3D, Copyright (c) 2026 Mastershort
 - React and React DOM, Copyright (c) Meta Platforms, Inc. and affiliates (part of `fab3d.js`)
-- three.js, Copyright (c) 2010-2024 three.js authors (loaded from jsDelivr on the first start, not part of this repository)
+- three.js, Copyright (c) 2010-2024 three.js authors (0.170.0, in `custom_components/fab3d/frontend/vendor`, license next to the files)

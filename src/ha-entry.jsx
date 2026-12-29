@@ -2,7 +2,9 @@
 // visual editor <fab3d-card-editor>. Loaded by the 3D Captain integration.
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import css from './app.css';
+import css from './css.js';
+import { fitPanel } from './Mobile.jsx';
+import { gone, shown } from './update.js';
 import App from './app.jsx';
 import { HassClient, IntegrationStore, LocalStore, screenName } from './hosts.js';
 import { STYLES } from './styles.js';
@@ -10,7 +12,7 @@ import { VERSION } from './layout.jsx';
 
 const HOST_CSS = css.replace(/:root\s*\{/, ':host {').replace(/html, body, #root\s*\{/, '.fx-hostroot {') + `
 :host { display: block; height: 100%; }
-.fx-hostroot { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.fx-hostroot { position: relative; width: 100%; height: 100%; overflow: clip; }
 .fx-hostroot .np-app { position: absolute; }
 .fx-menu-btn { position: absolute; z-index: 20; left: 6px; top: 6px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(0,229,255,.25); background: rgba(10,8,30,.86); color: #e6f6ff; font-size: 20px; cursor: pointer; }
 .fx-narrow .fx-top { padding-left: 52px; }
@@ -43,8 +45,8 @@ class Fab3DPanel extends HTMLElement {
   set panel(p) { this._panel = p; }
   set route(r) { this._route = r; }
   connectedCallback() { if (this._hass && !this._client) this._init(); }
-  disconnectedCallback() { if (this._root) { this._root.unmount(); this._root = null; this._client = null; } }
-  _init() { mount(this, this._hass, { kind: 'panel', name: screenName() + ' · Seitenleiste' }, {}, '100%'); this._menuBtn(); }
+  disconnectedCallback() { gone(this); if (this._root) { this._stopFit?.(); this._root.unmount(); this._root = null; this._client = null; } }
+  _init() { mount(this, this._hass, { kind: 'panel', name: screenName() + ' · Seitenleiste' }, {}, '100%'); this._menuBtn(); this._stopFit = fitPanel(this, this._wrap); shown(this, VERSION); }
   _menuBtn() {
     if (!this.shadowRoot || !this._wrap) return;
     let b = this.shadowRoot.querySelector('.fx-menu-btn');
@@ -59,6 +61,7 @@ class Fab3DPanel extends HTMLElement {
 }
 
 class Fab3DCard extends HTMLElement {
+  get hass() { return this._hass; }
   static getConfigElement() { return document.createElement('fab3d-card-editor'); }
   static getStubConfig() { return { height: 420 }; }
   setConfig(config) {
@@ -68,11 +71,11 @@ class Fab3DCard extends HTMLElement {
     if (this._client && changedSize && this._wrap) this._wrap.style.height = this._height();
     if (this._client) this._render();
   }
-  _height() { const c = this._config || {}; return c.fill ? 'calc(100vh - var(--header-height, 56px) - 16px)' : (c.height || 420) + 'px'; }
+  _height() { const c = this._config || {}; return c.fill ? 'calc(100dvh - var(--header-height, 56px) - 16px)' : (c.height || 420) + 'px'; }
   set hass(h) { this._hass = h; if (this._client) this._client.setHass(h); else if (this.isConnected && this._config) this._init(); }
   connectedCallback() { if (this._hass && this._config && !this._client) this._init(); }
-  disconnectedCallback() { if (this._root) { this._root.unmount(); this._root = null; this._client = null; } }
-  _init() { mount(this, this._hass, { kind: 'card', name: screenName() + ' · Karte', template: this._config.template }, { card: true }, this._height()); }
+  disconnectedCallback() { gone(this); if (this._root) { this._root.unmount(); this._root = null; this._client = null; } }
+  _init() { mount(this, this._hass, { kind: 'card', name: screenName() + ' · Karte', template: this._config.template }, { card: true }, this._height()); shown(this, VERSION); }
   _render() { if (this._root && this._store) this._root.render(<App client={this._client} store={this._store} host="card" card={this._config} />); }
   getCardSize() { return Math.ceil(((this._config && this._config.height) || 420) / 50); }
   getGridOptions() { return { columns: 'full', rows: Math.ceil(((this._config && this._config.height) || 420) / 56), min_rows: 4 }; }
@@ -80,7 +83,7 @@ class Fab3DCard extends HTMLElement {
 
 const LABELS = {
   template: 'Kartenvorlage aus dem Editor (dann zählt nur sie)', plan: 'Grundriss', floor: 'Etage', room: 'Raum öffnen', rooms: 'Nur diese Räume zeigen',
-  height: 'Höhe', fill: 'Ganzer Bildschirm', header: 'Etagen-Leiste zeigen', compact: 'Ohne Etagen-Vorschaubilder', quality: 'Qualität', theme: 'Style', accent: 'Akzentfarbe (#00e5ff)',
+  height: 'Höhe', fill: 'Ganzer Bildschirm', header: 'Etagen-Leiste zeigen', compact: 'Ohne Etagen-Vorschaubilder', no_chips: 'Ohne Status-Chips', quality: 'Leistung', theme: 'Style', style_entity: 'Design aus Helfer (input_select/select mit Design-Namen)', accent: 'Akzentfarbe (#00e5ff)',
   voice: 'Mikrofon-Knopf', voice_area: 'Raum, in dem dieses Tablet hängt', idle_return: 'Kiosk: zurück zur Startansicht nach (Sekunden)', night: 'Kiosk: nachts dimmen', kiosk: 'Kiosk-Modus', hide_ui: 'Alle Knöpfe ausblenden',
 };
 
@@ -109,9 +112,11 @@ class Fab3DCardEditor extends HTMLElement {
       { name: 'fill', selector: { boolean: {} } },
       { name: 'header', selector: { boolean: {} } },
       { name: 'compact', selector: { boolean: {} } },
+      { name: 'no_chips', selector: { boolean: {} } },
       { name: 'theme', selector: { select: { mode: 'dropdown', options: opt([['', 'wie im Panel'], ...Object.entries(STYLES).map(([k, s]) => [k, s.name])]) } } },
+      { name: 'style_entity', selector: { entity: { domain: ['input_select', 'select', 'input_text'] } } },
       { name: 'accent', selector: { text: {} } },
-      { name: 'quality', selector: { select: { mode: 'dropdown', options: opt([['auto', 'Automatisch'], ['high', 'Hoch'], ['medium', 'Mittel'], ['low', 'Tablet (sparsam)']]) } } },
+      { name: 'quality', selector: { select: { mode: 'dropdown', options: opt([['auto', 'Wie das Gerät (Standard)'], ['high', 'Hoch'], ['medium', 'Ausgewogen'], ['low', 'Sparsam']]) } } },
       { name: 'voice', selector: { boolean: {} } },
       { name: 'voice_area', selector: { area: {} } },
       { name: 'kiosk', selector: { boolean: {} } },

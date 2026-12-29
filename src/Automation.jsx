@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { groups } from './coordination.js';
+import { DecisionLog } from './DecisionLog.jsx';
 
 const defaults = {mode:'off', season:'both', azimuth:180, hot:24, cold:0.5, plans:[], covers:[], contacts:[]};
 const modes = {off:'Aus', test:'Testlauf', live:'Automatik'};
@@ -95,10 +96,7 @@ export default function Automation({client}) {
         {Object.entries(groups).map(([id,name]) => <option key={id} value={id}>{name} · {modes[snapshot.rules[id]?.mode || 'off']}</option>)}
       </select></label>
       <Rule key={group} group={group} client={client} snapshot={snapshot} onSaved={setSnapshot}/>
-      <details><summary>Entscheidungsprotokoll</summary>
-        {snapshot.history.filter(item => item.group === group).map((item,i) =>
-          <p key={i}>{new Date(item.at*1000).toLocaleTimeString()} · {item.text}</p>)}
-      </details>
+      <DecisionLog key={'log-' + group} data={snapshot} group={group}/>
     </>}
   </details>;
 }

@@ -1,4 +1,4 @@
-// English for the tablet views, Captain Connect, media and visibility. Added to the dictionary of i18n.js by build-connect3.mjs.
+// English for the tablet views, Captain Connect, media and visibility. Added to the dictionary of i18n.js there.
 // Texts are translated after rendering, so a key is the whole German text of one text node or label.
 export const words={
  // Furniture library and building menus

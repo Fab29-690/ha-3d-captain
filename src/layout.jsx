@@ -2,11 +2,15 @@
 // chips, floor thumbnails on the left, round buttons, "Anzeige" menu and time travel at the bottom.
 import React, { useEffect, useRef, useState } from 'react';
 import { sortedFloors, polyLabelPoint, bounds } from './model.js';
-import { domainOf, formatState, isOn, lightInfo, roomEntities, roomSensor, roomTint, roomLights } from './logic.js';
+import { domainOf, formatState, isOn, lightInfo, roomEntities, roomSensor, roomTint, roomLights, roomClimates, WEATHER_NAMES, weatherEntity } from './logic.js';
 import { allStyles, STYLES } from './styles.js';
 import { ICON, EntityControl } from './ui.jsx';
+import { LightScenes } from './LightScenes.jsx';
+import { NowPlaying } from './Mobile.jsx';
+import { Facts, RoomLight } from './Twin.jsx';
 
-export const VERSION = '1.9.0';
+// the version of manifest.json, set by build.mjs
+export const VERSION = __CAPTAIN_VERSION__;
 
 // the design picker: day/evening/night presets plus every single style
 export const STYLE_PRESETS = {
@@ -28,7 +32,7 @@ export function ViewBar({ settings, setSettings, onMore, onSaveStart, onResetSta
   );
   return (
     <div className="fx-viewbar">
-      {seg('quality', [['auto', 'Auto'], ['low', 'Tablet'], ['high', 'Hoch']], 'auto', 'Qualität')}
+      {seg('quality', [['auto', 'Auto'], ['low', 'Sparsam'], ['medium', 'Ausgewogen'], ['high', 'Hoch']], 'auto', 'Leistung auf diesem Gerät')}
       <label className="fx-stylepick" title="Design">🎨<select value={cur} onChange={(e) => pick(e.target.value)}>
         {Object.entries(STYLE_PRESETS).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
         <optgroup label="Designs">{Object.entries(styles).filter(([k]) => !(settings.customStyles || {})[k]).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</optgroup>
@@ -54,41 +58,47 @@ export function ViewBar({ settings, setSettings, onMore, onSaveStart, onResetSta
   );
 }
 
-import Connect from './Connect.jsx';
-export function TopBar({ appearance, captain, toggleCaptain, connectClient, plans, activePlan, onPlan, tab, setTab, showTabs = true, onSettings, onAssist, assist, onViewBar, viewBarOpen }) {
+export function TopBar({ theme, setTheme, tools, plans, activePlan, onPlan, tab, setTab, showTabs = true, onSettings, onAssist, assist, onViewBar, viewBarOpen }) {
   const [open, setOpen] = useState(false);
   const plan = plans.find((p) => p.id === activePlan) || plans[0];
+  // the list closes with a tap beside it or Escape, also on a tablet without a mouse
+  const pick = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e) => { if (!e.composedPath().includes(pick.current)) setOpen(false); };
+    const key = (e) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('pointerdown', away, true); window.addEventListener('keydown', key, true);
+    return () => { window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', key, true); };
+  }, [open]);
   return (
-    <><header className="fx-top" onScroll={() => setOpen(false)}>
+    <header className="fx-top">
       <b className="fx-brand">3D Captain</b>
-      <div className="fx-planpick">
-        <button onClick={() => setOpen(!open)}>🏠 {plan.name} <small>▾</small></button>
-
+      <div className="fx-planpick" ref={pick}>
+        <button onClick={() => setOpen(!open)} aria-expanded={open} title={plan.name}>🏠 <span className="fx-planname">{plan.name}</span> <small>▾</small></button>
+        {open && <div className="fx-pop">{plans.map((p) => <button key={p.id} className={p.id === plan.id ? 'sel' : ''} onClick={() => { onPlan(p.id); setOpen(false); }}>{p.name}<small>{p.floors.length} {p.floors.length === 1 ? 'Etage' : 'Etagen'} · {p.rooms.length} {p.rooms.length === 1 ? 'Raum' : 'Räume'}</small></button>)}</div>}
       </div>
       {showTabs && (
         <nav className="fx-tabs">
           <button className={tab === '3d' ? 'sel' : ''} onClick={() => setTab('3d')}>3D</button>
           <button className={tab === 'editor' ? 'sel' : ''} onClick={() => setTab('editor')}>Editor</button>
-          <button className={tab === 'ext' ? 'sel' : ''} onClick={() => setTab('ext')}>✦ Erweiterungen</button>
         </nav>
       )}
       <span className="fx-spacer" />
       {onViewBar && <button className={'fx-round' + (viewBarOpen ? ' sel' : '')} title="Ansicht: Qualität, Look, Symbole, FPS" onClick={onViewBar}>🎛</button>}
       {onAssist && <button className={'fx-round' + (assist ? ' sel' : '')} title="Sprechen / Assist" onClick={onAssist}>🎙</button>}
-      {toggleCaptain && <button className="captain-toggle" aria-pressed={captain} title="Captain-Ansicht: Temperatur, Heizung und Rollläden" onClick={toggleCaptain}>Captain</button>}
-      {appearance && <select className="cc-theme" aria-label="Farbmodus" value={appearance.theme} onChange={e => appearance.change(e.target.value)}>
-        <option value="auto">Auto</option><option value="light">Hell</option><option value="dark">Graphit</option>
-      </select>}
-      {connectClient && <Connect {...connectClient} />}
+      {tools}
+      {setTheme && (
+        <select className="cc-theme" aria-label="Farbmodus" value={theme} onChange={(e) => setTheme(e.target.value)}>
+          {[['default', 'Design'], ['auto', 'Auto'], ['light', 'Hell'], ['dark', 'Graphit']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+        </select>
+      )}
       <small className="fx-ver">v{VERSION}</small>
-      <button className="fx-round" title="Einstellungen" onClick={onSettings}>⚙</button>
+      {onSettings && <button className="fx-round" title="Einstellungen" onClick={onSettings}>⚙</button>}
     </header>
-        {open && <div className="fx-pop cc-plan-menu" onMouseLeave={() => setOpen(false)}>{plans.map((p) => <button key={p.id} className={p.id === plan.id ? 'sel' : ''} onClick={() => { onPlan(p.id); setOpen(false); }}>{p.name}<small>{p.floors.length} Etagen · {p.rooms.length} Räume</small></button>)}</div>}
-    </>
   );
 }
 
-export function FloorBar({ plan, view, onAll, onFloor, onRoom, onSite, showSite, onMenu }) {
+export function FloorBar({ plan, view, onAll, onFloor, onRoom, onSite, showSite, onMenu, wrap, onWrap }) {
   const floors = sortedFloors(plan).reverse();
   const cur = plan.floors.find((f) => f.id === view.floorId);
   const rooms = plan.rooms.filter((r) => (cur ? r.floorId === cur.id : true) && !r.outdoor);
@@ -101,18 +111,21 @@ export function FloorBar({ plan, view, onAll, onFloor, onRoom, onSite, showSite,
         <span className="fx-sep">{(cur ? cur.name : 'Alle Räume').toUpperCase()}</span>
         {rooms.map((r) => <button key={r.id} className={view.roomId === r.id && view.mode === 'room' ? 'sel room' : 'room'} onClick={() => onRoom(r)}>{r.name}</button>)}
       </div>
+      {onWrap && <button className={'fx-burger' + (wrap ? ' sel' : '')} onClick={onWrap} title="Leiste umbrechen: alle Etagen und Räume auf mehreren Zeilen">≡</button>}
       {onMenu && <button className="fx-burger" onClick={onMenu} title="Mehr">☰</button>}
     </div>
   );
 }
 
 // small 2D pictures of each floor, tinted where lights are on
-export function FloorThumbs({ client, plan, view, onFloor, onAll }) {
+export function FloorThumbs({ client, plan, view, onFloor, onAll, small, onSmall, below }) {
   const floors = sortedFloors(plan).reverse();
   return (
-    <div className="fx-thumbs">
+    <div className={'fx-thumbs' + (small ? ' small' : '') + (below ? ' below' : '')}>
+      {onSmall && <button className="fx-thumbfold" title={small ? 'Etagenbilder zeigen' : 'Etagenbilder zu Knöpfen einklappen'} onClick={onSmall}>{small ? '▸' : '◂'}</button>}
       <button className={'fx-allbtn' + (view.mode === 'house' ? ' sel' : '')} onClick={onAll}>⌂ Alle Etagen</button>
-      {floors.map((f) => {
+      {small && floors.map((f) => <button key={f.id} className={'fx-allbtn' + (view.floorId === f.id && view.mode !== 'house' ? ' sel' : '')} onClick={() => onFloor(f)}>{f.name}</button>)}
+      {!small && floors.map((f) => {
         const rooms = plan.rooms.filter((r) => r.floorId === f.id);
         const b = bounds(rooms.flatMap((r) => r.points));
         const w = Math.max(1, b.maxX - b.minX), h = Math.max(1, b.maxY - b.minY);
@@ -161,35 +174,89 @@ export function PlansOverview({ client, plans, activePlan, alerts, onPick, onClo
   );
 }
 
-export function DisplayMenu({ settings, set, setMany, onClose, onToggleRoof }) {
+// NextFloor's "Glaswände": how opaque the outer walls between you and the rooms are (0 = almost invisible, 100 = as the design)
+export function GlassWalls({ settings, set }) {
+  const v = settings.glassWalls ?? 20;
+  return (
+    <label className="fx-drow fx-glass" title="Wie deckend die Außenwände sind, durch die man in die Räume schaut: links fast unsichtbar, rechts wie im Design. Die hinteren Wände bleiben.">
+      <span>Glaswände</span>
+      <input type="range" min="0" max="100" step="5" value={v} aria-label="Glaswände" onChange={(e) => set('glassWalls', +e.target.value)} />
+      <b>{v >= 100 ? 'aus' : v + ' %'}</b>
+    </label>
+  );
+}
+
+export function DisplayMenu({ settings, set, setMany, onClose, onToggleRoof, client, wxPreview, setWxPreview, onCameras, deviceView, setDeviceView }) {
   const ref = useRef();
-  useEffect(() => { const h = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose(); }; setTimeout(() => window.addEventListener('pointerdown', h), 0); return () => window.removeEventListener('pointerdown', h); }, []);
+  useEffect(() => { const h = (e) => { if (ref.current && !(e.composedPath ? e.composedPath() : [e.target]).includes(ref.current)) onClose(); }; setTimeout(() => window.addEventListener('pointerdown', h), 0); return () => window.removeEventListener('pointerdown', h); }, []);
   const chk = (k, label, def = true) => <label className="np-check"><input type="checkbox" checked={settings[k] === undefined ? def : !!settings[k]} onChange={(e) => set(k, e.target.checked)} /> {label}</label>;
+  const seg = (items) => <div className="fx-seg">{items.map(([on, label, fn, title]) => <button key={label} className={on ? 'sel' : ''} title={title} onClick={fn}>{label}</button>)}</div>;
+  const chip = (on, label, fn, title) => <button className={'fx-chip' + (on ? ' sel' : '')} title={title} onClick={fn}>{label}</button>;
+  const mods = settings.modules || {};
+  const mod = (k) => mods[k] !== false;
+  const setMod = (k, v) => set('modules', { ...mods, [k]: v });
+  const heat = settings.showValues ? 'values' : settings.heatmap || '';
   return (
     <div className="fx-display" ref={ref}>
-      <h4>Anzeige</h4>
-      <div className="fx-seg fx-seg-wide"><button className={settings.wallMode !== 'cut' ? 'sel' : ''} onClick={() => set('wallMode', 'full')}>Wände hoch</button><button className={settings.wallMode === 'cut' ? 'sel' : ''} onClick={() => set('wallMode', 'cut')}>Schnitt</button></div>
-      <div className="fx-seg fx-seg-wide">{[['', 'Normal'], ['temperature', 'Temp.'], ['humidity', 'Feuchte'], ['carbon_dioxide', 'CO₂'], ['values', 'Werte']].map(([k, n]) => <button key={k} className={(settings.showValues ? 'values' : settings.heatmap || '') === k ? 'sel' : ''} onClick={() => setMany({ showValues: k === 'values', heatmap: k === 'values' ? '' : k })}>{n}</button>)}</div>
-      <div className="fx-seg fx-seg-wide"><button className={!settings.planOnly ? 'sel' : ''} onClick={() => set('planOnly', false)}>Mit Möbeln</button><button className={settings.planOnly ? 'sel' : ''} onClick={() => set('planOnly', true)}>Nur Grundriss</button></div>
-      {chk('explode', 'Etagen auseinanderziehen')}
-      {chk('floorCards', 'Etagen-Karten')}
-      {chk('showLabels', 'Raumnamen')}
-      {chk('showTemps', 'Temperaturen')}
-      {chk('badges', 'Geräte-Plaketten (Rollo, Person, Watt)')}
-      {chk('compass', 'Kompass')}
-      {chk('sunPath', 'Sonnenbahn')}
-      {chk('roofInHouseView', 'Dach')}
-      {chk('clock', 'Uhr', false)}
-      <label className="np-field">Heatmap<select value={settings.heatmap || ''} onChange={(e) => set('heatmap', e.target.value)}><option value="">aus</option><option value="temperature">Temperatur</option><option value="humidity">Luftfeuchte</option><option value="carbon_dioxide">CO₂</option></select></label>
-      <label className="np-field">Qualität<select value={settings.quality} onChange={(e) => set('quality', e.target.value)}><option value="auto">Automatisch</option><option value="high">Hoch</option><option value="medium">Mittel</option><option value="low">Tablet (sparsam)</option></select></label>
-      <button onClick={onToggleRoof}>🏚 Dach jetzt ein/aus</button>
+      <div className="fx-drow">
+        {seg([[settings.wallMode !== 'cut', 'Wände hoch', () => set('wallMode', 'full')], [settings.wallMode === 'cut', 'Schnitt', () => set('wallMode', 'cut'), 'Wände auf 1,15 m kürzen']])}
+        {seg([[!settings.planOnly, 'Mit Möbeln', () => set('planOnly', false)], [!!settings.planOnly, 'Nur Grundriss', () => set('planOnly', true)]])}
+      </div>
+      <GlassWalls settings={settings} set={set} />
+
+      <div className="fx-drow">
+        {seg([[settings.explode !== false, 'Auseinander', () => set('explode', true), 'Etagen auseinanderziehen'], [settings.explode === false, 'Gestapelt', () => set('explode', false), 'Etagen aufeinander wie im echten Haus']])}
+        {chip(settings.roofInHouseView !== false, 'Dach bleibt', () => set('roofInHouseView', settings.roofInHouseView === false), 'Dach in der Hausansicht zeigen')}
+      </div>
+      <div className="fx-drow">
+        {seg([['', 'Normal'], ['temperature', 'Temp.'], ['humidity', 'Feuchte'], ['carbon_dioxide', 'CO₂'], ['values', 'Werte']].map(([k, n]) => [heat === k, n, () => setMany({ showValues: k === 'values', heatmap: k === 'values' ? '' : k })]))}
+      </div>
+      <div className="fx-drow">
+        {chip(settings.showLabels !== false, 'Raumnamen', () => set('showLabels', settings.showLabels === false))}
+        {mod('cockpit') && chip(settings.trail !== false, 'Spur', () => set('trail', settings.trail === false), 'Bewegungsspur der letzten 15 Minuten')}
+        {onCameras ? <button className="fx-chip" title="Kamerabilder öffnen" onClick={() => { onClose(); onCameras(); }}>📷 Kameras</button> : chip(settings.showCams !== false, 'Kameras', () => set('showCams', settings.showCams === false), 'Kameras und ihr Sichtfeld zeigen')}
+        {chip(mod('weather'), 'Wetter', () => setMod('weather', !mod('weather')), 'Regen, Schnee, Wolken ums Haus')}
+      </div>
+      <details className="fx-dmore">
+        <summary>Mehr</summary>
+        {client && (() => {
+          const ents = Object.keys(client.states).filter((e) => e.startsWith('weather.')).sort();
+          const linked = (settings.addon && settings.addon.weather && settings.addon.weather.entity) || '';
+          const used = weatherEntity(client, settings), w = used && client.states[used];
+          const setEnt = (v) => set('addon', { ...(settings.addon || {}), weather: { ...((settings.addon || {}).weather || {}), entity: v || undefined } });
+          return (
+            <div className="fx-wx">
+              <label className="np-field">Wetter von<select value={linked} onChange={(e) => setEnt(e.target.value)}>
+                <option value="">Automatisch{!linked && used ? ' (' + client.name(used) + ')' : ''}</option>
+                {ents.map((e) => <option key={e} value={e}>{client.name(e)} – {WEATHER_NAMES[client.states[e].state] || client.states[e].state}</option>)}
+              </select></label>
+              <small className="np-hint">{w ? 'Jetzt: ' + (WEATHER_NAMES[w.state] || w.state) + (wxPreview ? ' · Vorschau: ' + (WEATHER_NAMES[wxPreview] || wxPreview) : '') : 'Keine Wetter-Entität gefunden.'}{mods.weather === false ? ' · Wetter ist ausgeschaltet' : ''}</small>
+              {setWxPreview && <label className="np-field">Vorschau (nur jetzt, wird nicht gespeichert)<select value={wxPreview || ''} onChange={(e) => setWxPreview(e.target.value || null)}>
+                <option value="">Echtes Wetter</option>
+                {['sunny', 'partlycloudy', 'cloudy', 'rainy', 'pouring', 'lightning-rainy', 'snowy', 'snowy-rainy', 'hail', 'fog', 'windy', 'clear-night'].map((k) => <option key={k} value={k}>{WEATHER_NAMES[k]}</option>)}
+              </select></label>}
+            </div>
+          );
+        })()}
+        {setDeviceView && <label className="np-check fx-devview" title="Anzeige-Einstellungen nur hier speichern – andere Bildschirme behalten ihre eigenen"><input type="checkbox" checked={!!deviceView} onChange={(e) => setDeviceView(e.target.checked)} /> Anzeige nur für dieses Gerät</label>}
+        {chk('showCams', 'Kameras im Plan zeigen')}
+        {chk('floorCards', 'Etagen-Karten')}
+        {chk('showTemps', 'Temperaturen')}
+        {chk('roomHeat', 'Heizung am Raumnamen (🔥 Solltemperatur, antippen zum Steuern)')}
+        {chk('badges', 'Geräte-Plaketten (Rollo, Person, Watt)')}
+        {chk('compass', 'Kompass')}
+        {chk('sunPath', 'Sonnenbahn')}
+        {chk('clock', 'Uhr', false)}
+        <label className="np-field">Leistung auf diesem Gerät<select value={settings.quality} onChange={(e) => set('quality', e.target.value)}><option value="auto">Automatisch</option><option value="high">Hoch</option><option value="medium">Ausgewogen</option><option value="low">Sparsam</option></select></label>
+        <button onClick={onToggleRoof}>🏚 Dach jetzt ein/aus</button>
+      </details>
     </div>
   );
 }
 
 const STYLE_COLORS = [['bg0', 'Hintergrund unten'], ['bg1', 'Hintergrund oben'], ['edge', 'Kanten / Neon'], ['wall', 'Wände'], ['floor', 'Böden'], ['furniture', 'Möbel'], ['furnitureEdge', 'Möbelkanten'], ['roof', 'Dach'], ['ground', 'Boden draußen'], ['lawn', 'Rasen'], ['paving', 'Wege'], ['water', 'Wasser'], ['fog', 'Nebel']];
 const STYLE_NUMS = [['wallOpacity', 'Wände deckend', 0, 1, 0.05], ['roofOpacity', 'Dach deckend', 0, 1, 0.05], ['edgeOpacity', 'Kanten', 0, 1, 0.05], ['ambient', 'Grundhelligkeit', 0, 1.5, 0.05], ['sun', 'Sonne', 0, 3, 0.1], ['bloom', 'Leuchten (Bloom)', 0, 2.5, 0.05], ['bloomThreshold', 'Bloom ab Helligkeit', 0, 1, 0.05], ['glow', 'Lampen-Glühen', 0.3, 2.5, 0.05], ['roomTint', 'Räume färben sich mit dem Licht', 0, 1.5, 0.05]];
-const STYLE_BOOLS = [['solid', 'Echte Materialien statt Glas'], ['floorMat', 'Bodenbeläge (Holz, Fliesen …)'], ['shadows', 'Schatten'], ['warm', 'Warmes Sonnenlicht'], ['snow', 'Schneefall']];
+const STYLE_BOOLS = [['solid', 'Echte Materialien statt Glas'], ['floorMat', 'Bodenbeläge (Holz, Fliesen …)'], ['shadows', 'Schatten'], ['warm', 'Warmes Sonnenlicht']]; // no „Schneefall“: snow comes only from the weather entity (1.17)
 
 // copy a style and turn every knob; changes show live on the house
 export function StyleEditor({ settings, setSettings, from, onClose }) {
@@ -285,7 +352,7 @@ const primarySensor = (client) => (e) => { const s = client.states[e]; const dc 
 function RoomSection({ k, label, list, client, onCamera }) {
   const bulk = (svc, dom) => client.callService(dom, svc, {}, { entity_id: list }).catch(() => {});
   return (
-    <section className="fx-sec">
+    <section className="fx-sec" data-category={k}>
       <h3>{label}
         {k === 'light' && <span className="fx-secbtns"><button onClick={() => bulk('turn_on', 'light')}>Alle an</button></span>}
         {k === 'cover' && list.length > 1 && <span className="fx-secbtns"><button onClick={() => bulk('open_cover', 'cover')}>Alle auf</button><button onClick={() => bulk('close_cover', 'cover')}>Alle zu</button></span>}
@@ -301,7 +368,8 @@ function RoomSection({ k, label, list, client, onCamera }) {
 export function RoomPanel2({ client, plan, room, onClose, onCamera, onWalk, vacuums }) {
   const [more, setMore] = useState(false);
   const ents = roomEntities(client, room).filter((e) => client.states[e]);
-  for (const eid of roomLights(client, plan, room)) if (!ents.includes(eid)) ents.push(eid);
+  // lights and thermostats placed inside the room in the plan count too, even when HA has them in no or another area
+  for (const eid of [...roomLights(client, plan, room), ...roomClimates(client, plan, room)]) if (!ents.includes(eid)) ents.push(eid);
   const temp = roomSensor(client, room, 'temperature'), hum = roomSensor(client, room, 'humidity');
   const offable = ents.filter((e) => ['light', 'switch', 'media_player', 'fan'].includes(domainOf(e)) && isOn(client.states[e]));
   const allOff = () => offable.length && client.callService('homeassistant', 'turn_off', {}, { entity_id: offable }).catch(() => {});
@@ -314,15 +382,19 @@ export function RoomPanel2({ client, plan, room, onClose, onCamera, onWalk, vacu
   const sub = [temp && formatState(client, temp.entity_id).replace(' °C', ' °C'), hum && formatState(client, hum.entity_id)].filter(Boolean).join(' · ');
   return (
     <aside className="np-panel fx-room">
-      <TwinFacts client={client} plan={plan} room={room}/>
       <header>
         <div><h2>{room.name}</h2>{sub && <div className="np-sub"><span>{sub}</span></div>}</div>
-        <div className="fx-hbtns">{onWalk && <button className="fx-round" title="Hier umsehen" onClick={onWalk}>🚶</button>}<button className="fx-round" onClick={onClose}>✕</button></div>
+        <div className="fx-hbtns">{onWalk && <button className="fx-round" title="Hier umsehen" onClick={onWalk}>🚶</button>}<button className="fx-round" aria-label="Schließen" onClick={onClose}>✕</button></div>
       </header>
+      <LightScenes key={room.id} client={client} room={room} />
+      <NowPlaying client={client} ids={ents} />
+      <Facts client={client} room={room} plan={plan} />
       <div className="np-actions">
         <button onClick={allOff} disabled={!offable.length}>⏻ Alles aus ({offable.length})</button>
         {vac && <button onClick={clean}>🧹 Raum saugen</button>}
+        {vac && <button className="fx-vac-open" title="Saugroboter-Karte öffnen" onClick={(e) => e.currentTarget.dispatchEvent(new CustomEvent('fab3d-vacuum', { bubbles: true, composed: true, detail: { entityId: vac } }))}>🤖 Saugroboter</button>}
       </div>
+      <RoomLight key={'light' + room.id} client={client} room={room} />
       {!room.area && <p className="np-hint warn">Diesem Raum ist keine Home-Assistant-Area zugeordnet – im Editor auswählen.</p>}
       {SECTIONS.filter(([k]) => !MORE.includes(k)).map(([k, label, doms]) => {
         let list = ents.filter((e) => doms.includes(domainOf(e)));
@@ -350,4 +422,3 @@ export function Clock({ corner = 'br' }) {
   useEffect(() => { const i = setInterval(() => setT(new Date()), 10000); return () => clearInterval(i); }, []);
   return <div className={'fx-clock fx-clock-' + corner}>{t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}<small>{t.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</small></div>;
 }
-import {Facts as TwinFacts} from './Twin.jsx';

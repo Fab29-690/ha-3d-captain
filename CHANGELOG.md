@@ -2,6 +2,20 @@
 
 Ab 1.38.1 auf Englisch und Deutsch. From 1.38.1 on in English and German.
 
+## 1.41.0 · Everything on board, no reload by itself
+
+- 3D Captain brings three.js along. Nothing is downloaded from the internet any more, also not on the first start.
+- After an update an open page no longer reloads by itself. A notice with a button appears, and the page loads again when you press it. The service `fab3d.reload_screens` works as before.
+- The complete source code of the panel is in `src`. `npm run build` creates everything in `frontend` from it.
+- The temperature on a pinned thermostat shows the unit that is set in Home Assistant.
+
+- 3D Captain bringt three.js mit. Aus dem Internet wird nichts mehr geladen, auch nicht beim ersten Start.
+- Nach einem Update lädt eine offene Seite nicht mehr von selbst neu. Es erscheint ein Hinweis mit einem Knopf, und erst beim Drücken lädt die Seite neu. Der Dienst `fab3d.reload_screens` funktioniert wie bisher.
+- Der komplette Quellcode des Panels liegt in `src`. `npm run build` erzeugt daraus alles in `frontend`.
+- Die Temperatur an einem angehefteten Thermostat zeigt die Einheit, die in Home Assistant eingestellt ist.
+
+Captain Connect: no change, the version stays 3.1. Keine Änderung, die Version bleibt 3.1.
+
 ## 1.40.0 · Vacation with return
 
 - House mode: for “Away on vacation” you can now enter when you come back. 3D Captain passes the time on to Heating, Shutter and Light Captain.

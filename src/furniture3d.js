@@ -1,6 +1,8 @@
 // Procedural furniture and device models. Everything is built from simple primitives at the origin:
 // width along local x, depth along local z (front = +z), standing on y = 0.
 import * as THREE from 'three';
+import { build, natural } from './Furniture.js';
+import { ball, block } from './Look.js';
 
 const TONES = { fabric: '#7f8b99', fabric2: '#9a6e5c', wood: '#a7794d', light_wood: '#cfae84', white: '#f1f0ec', dark: '#2a2e35', metal: '#b9bdc3', green: '#4d8a47', leaf: '#3f7f3a', trunk: '#6a4a2f', glass: '#a9d8f0', water: '#4fb3e6', black: '#111317', rug: '#b79a7a', red: '#b8403a', panel: '#1b2a4a' };
 
@@ -28,6 +30,7 @@ export class Kit {
       m = new THREE.MeshStandardMaterial({ color: sp.color, transparent: !!sp.transparent || !!this.reg, opacity: sp.opacity, roughness: role === 'metal' ? 0.35 : role === 'glass' ? 0.1 : 0.85, metalness: role === 'metal' && this.style.solid ? 0.6 : role === 'glass' ? 0.1 : 0, depthWrite: role !== 'glass' });
       if (this.reg) this.reg(m, (st) => matSpec(st, role, opts));
     }
+    m.userData.role = role === 'emissive' ? '' : role; // Look.js gives every role its surface
     this.mats.push(m);
     if (key) this.cache[key] = m;
     return m;
@@ -41,27 +44,30 @@ export class Kit {
     this.mats.push(m); this.cache[key] = m; return m;
   }
   edges(mesh, color) {
+    if (this.fine && !this.lines) return;
     if (!this.reg && this.style.solid && this.style.edgeOpacity < 0.3) return;
     const e = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 25), this.edgeMat(color));
     e.raycast = () => {};
     mesh.add(e);
   }
   box(parent, w, h, d, x, y, z, role = 'base', opts = {}) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.001, w), Math.max(0.001, h), Math.max(0.001, d)), this.mat(role, opts));
+    w = Math.max(0.001, w); d = Math.max(0.001, d);
+    const hh = Math.max(0.001, h);
+    const m = new THREE.Mesh(this.fine && role !== 'emissive' ? block(THREE, w, hh, d, role, this.detail) : new THREE.BoxGeometry(w, hh, d), this.mat(role, opts));
     m.position.set(x, y + h / 2, z);
     if (opts.edges !== false) this.edges(m, opts.edgeColor);
     m.castShadow = m.receiveShadow = true;
     parent.add(m); return m;
   }
   cyl(parent, r1, r2, h, x, y, z, role = 'base', opts = {}) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, opts.seg || 16), this.mat(role, opts));
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, opts.seg || (this.fine ? 22 : 16)), this.mat(role, opts));
     m.position.set(x, y + h / 2, z);
     if (opts.edges) this.edges(m, opts.edgeColor);
     m.castShadow = m.receiveShadow = true;
     parent.add(m); return m;
   }
   sphere(parent, r, x, y, z, role = 'base', opts = {}) {
-    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, opts.detail ?? 1), this.mat(role, opts));
+    const m = this.fine && role !== 'emissive' ? ball(THREE, this, r, role, opts) : new THREE.Mesh(new THREE.IcosahedronGeometry(r, opts.detail ?? 1), this.mat(role, opts));
     m.position.set(x, y, z);
     if (opts.scaleY) m.scale.y = opts.scaleY;
     if (opts.edges) this.edges(m, opts.edgeColor);
@@ -70,14 +76,44 @@ export class Kit {
   }
 }
 
+// cupboards, kitchen units and chests: their fronts and their carcass can have colours of their own
+export const CABINETS = new Set(['counter', 'kitchen_l', 'wardrobe', 'sideboard', 'nightstand', 'pantry', 'dresser', 'vanity', 'bookcase', 'filing_cabinet', 'tv_board', 'shelf', 'dishwasher',
+  'console_table', 'display_cabinet', 'cube_shelf', 'bar_cabinet', 'wall_cabinet', 'base_cabinet', 'tall_cabinet', 'kitchen_sink', 'sliding_wardrobe', 'open_wardrobe', 'chest', 'changing_table', 'shoe_cabinet', 'bathroom_cabinet', 'broom_cabinet', 'office_cabinet', 'toy_shelf']);
+const BODY_ROLES = new Set(['white', 'wood', 'light_wood']);
+
+// finishes (homely styles): wood colour for wood parts and worktops; for cabinets fronts and carcass –
+// until a carcass colour is picked, the front colour colours both (as before)
+function finishKit(kit, f) {
+  const cab = CABINETS.has(f.kind);
+  if (!f.woodColor && !(cab && (f.frontColor || f.carcassColor))) return { kit, bodies: null, fronts: 0 };
+  const bodies = [], st = { fronts: 0 };
+  const carcass = f.carcassColor || f.frontColor;
+  const fk = Object.create(kit);
+  fk.box = (parent, w, h, d, x, y, z, role = 'base', opts = {}) => {
+    let o = opts;
+    if (!opts.color && role !== 'emissive') {
+      if (cab && BODY_ROLES.has(role) && d <= 0.06 && h >= 0.1 && f.frontColor) { o = { ...opts, color: f.frontColor }; st.fronts++; }
+      else if (cab && BODY_ROLES.has(role) && h >= 0.25 && d > 0.06 && carcass) { o = { ...opts, color: carcass }; bodies.push({ parent, w, h, d, x, y, z }); }
+      else if (cab && (role === 'dark' || role === 'white') && h <= 0.05 && y >= 0.6 && f.woodColor) o = { ...opts, color: f.woodColor }; // worktop
+      else if ((role === 'wood' || role === 'light_wood') && f.woodColor) o = { ...opts, color: f.woodColor };
+    }
+    return kit.box(parent, w, h, d, x, y, z, role, o);
+  };
+  fk.cyl = (parent, r1, r2, h, x, y, z, role = 'base', opts = {}) => kit.cyl(parent, r1, r2, h, x, y, z, role, !opts.color && (role === 'wood' || role === 'light_wood') && f.woodColor ? { ...opts, color: f.woodColor } : opts);
+  return { kit: fk, bodies, st };
+}
+
 // returns { group, parts } where parts holds animated / glowing pieces
-export function buildFurniture(kit, f) {
+export function buildFurniture(baseKit, f) {
+  const fin0 = finishKit(baseKit, f);
+  const kit = fin0.kit;
   const g = new THREE.Group();
   const parts = {};
   const w = f.w, d = f.d, h = f.h;
   const leg = (x, z, hh, r = 0.025) => kit.box(g, r * 2, hh, r * 2, x, 0, z, 'metal', { edges: false });
   const fin = f.color ? { color: f.color } : {};
-  switch (f.kind) {
+  switch (natural(kit, g, f, THREE, parts, fin) ? '' : f.kind) {
+    case '': break;
     case 'sofa': case 'armchair': {
       kit.box(g, w, 0.22, d, 0, 0.08, 0, 'fabric', fin);
       kit.box(g, w - 0.36, 0.14, d - 0.25, 0, 0.3, 0.1, 'fabric', fin);
@@ -238,17 +274,6 @@ export function buildFurniture(kit, f) {
       for (let i = 0; i < steps; i++) kit.box(g, w, sh, sd, 0, i * sh, d / 2 - (i + 0.5) * sd, 'wood', { edges: true, edgeColor: kit.style.edge });
       break;
     }
-    case 'car': {
-      kit.box(g, w, 0.6, d, 0, 0.25, 0, 'red', { ...fin, edgeColor: kit.style.edge });
-      kit.box(g, w - 0.15, 0.5, d * 0.5, 0, 0.85, -0.1, 'glass', { edgeColor: kit.style.edge });
-      for (const x of [-w / 2 + 0.05, w / 2 - 0.05]) for (const z of [-d / 2 + 0.75, d / 2 - 0.75]) {
-        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 16), kit.mat('black'));
-        wh.rotation.z = Math.PI / 2; wh.position.set(x, 0.32, z); g.add(wh);
-      }
-      parts.lights = [kit.box(g, 0.3, 0.08, 0.02, -w / 2 + 0.3, 0.6, d / 2 + 0.005, 'emissive', { color: '#fff4cc', intensity: 0.6, edges: false }), kit.box(g, 0.3, 0.08, 0.02, w / 2 - 0.3, 0.6, d / 2 + 0.005, 'emissive', { color: '#fff4cc', intensity: 0.6, edges: false })];
-      parts.whole = true;
-      break;
-    }
     case 'tree': {
       kit.cyl(g, 0.12, 0.18, h * 0.45, 0, 0, 0, 'trunk', { edges: true, edgeColor: '#ff9a3c' });
       kit.sphere(g, w / 2, 0, h * 0.62, 0, 'leaf', { edges: true, edgeColor: '#2bff88', detail: 1, scaleY: 1.1 });
@@ -261,7 +286,6 @@ export function buildFurniture(kit, f) {
       for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) kit.box(g, 0.05, 0.42, 0.45, x, 0, 0.05, 'dark');
       break;
     }
-    case 'bin': kit.box(g, w, h - 0.05, d, 0, 0, 0, 'dark', fin); kit.box(g, w + 0.03, 0.05, d + 0.03, 0, h - 0.05, 0, 'dark', fin); break;
     case 'solar': {
       // aluminium frame, dark cells, module grid (portrait modules ≈ 1.13 × 1.72 m)
       kit.box(g, w, 0.035, d, 0, 0, 0, 'metal');
@@ -509,13 +533,6 @@ export function buildFurniture(kit, f) {
     }
     case 'exercise_bike': kit.box(g, 0.1, 0.1, d, 0, 0, 0, 'dark'); kit.cyl(g, 0.25, 0.25, 0.06, 0, 0.1, d / 2 - 0.3, 'metal', { edges: true }); kit.box(g, 0.06, 0.8, 0.06, 0, 0.1, -0.1, 'metal'); kit.box(g, 0.25, 0.06, 0.3, 0, 0.9, -0.1, 'dark'); kit.box(g, 0.45, 0.04, 0.04, 0, h - 0.05, d / 2 - 0.2, 'metal'); break;
     case 'weight_bench': kit.box(g, 0.3, 0.08, d, 0, 0.42, 0, 'dark'); for (const z of [-d / 2 + 0.15, d / 2 - 0.15]) kit.box(g, 0.4, 0.42, 0.06, 0, 0, z, 'metal'); kit.cyl(g, 0.015, 0.015, 1.4, 0, h + 0.4, -d / 2 + 0.2, 'metal').rotation.z = Math.PI / 2; break;
-    case 'mailbox': {
-      kit.box(g, 0.08, h - 0.35, 0.08, 0, 0, 0, 'metal');
-      kit.box(g, w, 0.35, d, 0, h - 0.35, 0, 'dark', { color: f.color });
-      parts.flag = kit.box(g, 0.02, 0.15, 0.08, w / 2 + 0.01, h - 0.15, 0, 'emissive', { color: '#ffb000', intensity: 0 });
-      parts.holo = new THREE.Vector3(0, h + 0.4, 0);
-      break;
-    }
     case 'garden_table': {
       kit.box(g, w, 0.04, d, 0, h - 0.04, 0, 'wood');
       for (const x of [-w / 2 + 0.06, w / 2 - 0.06]) for (const z of [-d / 2 + 0.06, d / 2 - 0.06]) leg(x, z, h - 0.04);
@@ -594,12 +611,19 @@ export function buildFurniture(kit, f) {
       parts.mower = body;
       break;
     }
-    case 'carport': case 'pergola_roof': {
-      for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) for (const z of [-d / 2 + 0.08, 0, d / 2 - 0.08]) kit.box(g, 0.12, h - 0.15, 0.12, x, 0, z, f.kind === 'carport' ? 'metal' : 'wood');
-      kit.box(g, w + 0.3, 0.15, d + 0.3, 0, h - 0.15, 0, f.kind === 'carport' ? 'dark' : 'glass', { edgeColor: kit.style.edge });
+    case 'pergola_roof': {
+      for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) for (const z of [-d / 2 + 0.08, 0, d / 2 - 0.08]) kit.box(g, 0.12, h - 0.15, 0.12, x, 0, z, 'wood');
+      kit.box(g, w + 0.3, 0.15, d + 0.3, 0, h - 0.15, 0, 'glass', { edgeColor: kit.style.edge });
       break;
     }
-    default: kit.box(g, w, h, d, 0, 0, 0, 'base');
+    default: if (!build(kit, g, f, THREE, parts, fin)) kit.box(g, w, h, d, 0, 0, 0, 'base');
+  }
+  // carcass and fronts in two colours: a cabinet without separate fronts gets a thin front panel on its body
+  if (fin0.bodies && f.frontColor && f.carcassColor && f.frontColor !== f.carcassColor && !fin0.st.fronts) {
+    for (const b of fin0.bodies) {
+      if (b.d > b.w) baseKit.box(b.parent, 0.01, b.h - 0.02, b.d - 0.02, b.x + b.w / 2 + 0.005, b.y + 0.01, b.z, 'white', { color: f.frontColor, edges: false });
+      else baseKit.box(b.parent, b.w - 0.02, b.h - 0.02, 0.01, b.x, b.y + 0.01, b.z + b.d / 2 + 0.005, 'white', { color: f.frontColor, edges: false });
+    }
   }
   return { group: g, parts };
 }
